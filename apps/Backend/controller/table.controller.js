@@ -1,0 +1,416 @@
+import { getFips, randomBytes } from "node:crypto";
+import { prisma as Prisma } from "../config/database.js"
+import QRCode from "qrcode"
+import config from "../config/config.js";
+
+
+const getTableId = (req) => {
+    const id = Number(req.params.id);
+    return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+const getQRtoken = (req) => {
+    const token = req.params?.qrToken;
+    return typeof token === "string" && token.length === 16 ? token : "";
+};
+
+const tableSanitizer = (table) => {
+    if (!table) return null;
+
+    return {
+        id: table.id,
+        number: table.number,
+        capcity: table.number,
+        status: table.status,
+        isActive: table.isActive,
+        createdAt: table.createdAt,
+        updatedAt: table.updatedAt
+    }
+}
+
+
+const createTable = async (req, res) => {
+    try {
+        const { number, capacity } = req.body;
+        if (!number || !capacity) {
+            return res.status(409).json({
+                success: false,
+                message: 'Number and capacity required for the table is required'
+            })
+        }
+        const isTableExisting = await Prisma.table.findUnique({
+            where: {
+                number
+            }
+        })
+        if (isTableExisting) {
+            return res.status(405).json({
+                success: false,
+                message: 'Table Already Exist'
+            })
+        }
+        const generatedToken = () => randomBytes(16).toString("base64url")
+        const newTable = await Prisma.table.create({
+            data: {
+                number,
+                capacity,
+                qrToken: generatedToken
+            }
+        })
+        if (!newTable) {
+            return res.status(409).json({
+                success: false,
+                message: "Table Creation failed"
+            })
+        }
+        return res.status(200).json({
+            success: true,
+            message: 'Table Created Successfully',
+            table: tableSanitizer(newTable)
+        })
+    } catch (error) {
+        console.log("Error in createTable Controller " + error)
+        return res.status(404).json({
+            success: false,
+            message: "Failed in Creating a Table  "
+        })
+    }
+}
+
+const listAllTableStatus = async (req, res) => {
+    try {
+        const allTables = await Prisma.table.findMany({
+            select: {
+                id: true,
+                status: true
+            }
+        })
+
+        if (!allTables) {
+            return res.status(404).json({
+                success: true,
+                message: "No Tables in DB"
+            })
+        }
+
+        return res.status(404).json({
+            success: true,
+            message: "Listed All Tables",
+            table: tableSanitizer(allTables)
+        })
+
+    } catch (error) {
+        console.log("Error in listALlTableStatus " + error)
+        return res.status(404).json({
+            success: false,
+            message: 'Failed in Listing all table status'
+        })
+    }
+}
+
+
+const updateTable = async (req, res) => {
+    try {
+        const id = getTableId(req);
+        if (!id) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid menu item ID is required"
+            });
+        }
+
+        const { capacity, status, isActive } = req.body;
+        const dataToUpdate = {}
+
+        if (capacity !== undefined) {
+            if (!Number.isInteger(capacity) || capacity < 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Capacity must be a non-negative integer"
+                });
+            }
+            dataToUpdate.capacity = capacity;
+        }
+
+        if (status !== undefined) {
+            const statusArray = [AVAILABLE,
+                OCCUPIED,
+                RESERVED,
+                OUT_OF_SERVICE]
+            if (!statusArray.includes(status)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Not a valid status"
+                });
+            }
+            dataToUpdate.status = status;
+        }
+
+        if (isActive !== undefined) {
+            if (typeof isActive !== Boolean || capacity < 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "isActive must be a True or False"
+                });
+            }
+            dataToUpdate.isActive = isActive;
+        }
+
+        if (Object.keys(dataToUpdate).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "At least one field is required to make update"
+            });
+        }
+
+        const isTableAlreadyExisting = await Prisma.table.findUnique({
+            where: {
+                id
+            }
+        })
+
+        if (isTableAlreadyExisting) {
+            return res.status(409).json({
+                success: false,
+                message: "Table is already Existing"
+            })
+        }
+        const updatedTable = await Prisma.table.update({
+            where: {
+                id
+            },
+            data: dataToUpdate
+        })
+
+        return res.status(200).json({
+            success: true,
+            message: "Table Updated Successfully",
+            table: tableSanitizer(updatedTable)
+        })
+    } catch (error) {
+        console.log("Error in UpdateTable " + error)
+        return res.status(404).json({
+            success: false,
+            message: 'Failed in updating table '
+        })
+    }
+}
+
+
+
+const deactivateTable = async (req, res) => {
+    try {
+        const id = getTableId(req);
+
+        const isTableExisting = await Prisma.table.findUnique({
+            where: {
+                id
+            }
+        })
+
+        if (!isTableExisting) {
+            return res.status(409).json({
+                success: false,
+                message: "Table Doesn't Exist"
+            })
+        }
+        if (!isTableExisting.status === "OUT_OF_SERVICE" || !isTableExisting.isActive) {
+            return res.status(409).json({
+                success: false,
+                message: 'Table already deactivated'
+            })
+        }
+
+        const deactivatedTable = await Prisma.table.update({
+            where: {
+                id,
+            },
+            data: {
+                status: "OUT_OF_SERVICE",
+                isActive: false
+            }
+        })
+        if (!deactivatedTable) {
+            return res.status(404).json({
+                success: false,
+                message: 'Cant Deactivate User'
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Table is Deactivated(OUT OF SEVRICE)",
+            table: tableSanitizer(deactivatedTable)
+        })
+
+    } catch (error) {
+        console.log("Error in deactivateTable " + error)
+        return res.status(404).json({
+            success: false,
+            message: 'Failed in deactivating table '
+        })
+    }
+}
+
+
+const getQRPNG = async (req, res) => {
+    try {
+        const id = getTableId(req);
+
+        const isTableExisting = await Prisma.table.findUnique({
+            where: {
+                id
+            },
+            select: {
+                number: true, status: true, isActive: true, qrToken: true
+            }
+        })
+        if (!isTableExisting) {
+            return res.status(409).json({
+                success: false,
+                message: 'Table Doesnt Exist'
+            })
+        }
+
+        if (isTableExisting.status === 'OUT_OF_SERVICE' && !isTableExisting.isActive) {
+            return res.status(409).json({
+                success: false,
+                message: "Table Has been deactivated"
+            })
+        }
+
+        const url = `${config.PUBLIC_APP_URL}/t/${isTableExisting.qrToken}`
+
+        const png = await QRCode.toBuffer(url, {
+            type: 'png',
+            width: 512,
+            margin: 2,
+            errorCorrectionLevel: 'M',
+        })
+
+        res.set({
+            "Content-Type": "image/png",
+            "Content-Disposition": `inline; filename="table-${isTableExisting.number}-qr.png"`,
+            "Cache-Control": "no-store", // the token can be rotated, so don't cache
+        });
+
+        return res.status(200).send(png);
+
+    } catch (error) {
+        console.log("Error in getting QR PNG " + error)
+        return res.status(404).json({
+            success: false,
+            message: 'Failed in getting QR table '
+        })
+
+    }
+}
+
+//Generating a new QR for the table 
+const newQRtoken = async (req, res) => {
+    try {
+        const id = getTableId(req);
+
+        const table = await Prisma.table.findUnique({
+            where: {
+                id
+            },
+            select: {
+                qrToken: true
+            }
+        })
+
+        if (!table) {
+            return res.status(404).json({
+                success: false,
+                message: "Table Doesnt Exist"
+            })
+        }
+        if (table.status === "OUT_OF_SERVICE" && !table.isActive) {
+            return res.status(404).json({
+                success: false,
+                message: "Table is Out of Service or not active"
+            })
+        }
+
+        //invalidating the old QR
+        const generatedToken = () => randomBytes(16).toString("base64url")
+        const tableUpdate = await Prisma.table.update({
+            where: {
+                id
+            },
+            data: {
+                qrToken: generatedToken
+            }
+        })
+        if (!tableUpdate) {
+            return res.status(404).json({
+                success: false,
+                message: "Table QR token cant be Updated"
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Assigned New Qr token to table",
+            table: tableSanitizer(tableUpdate)
+        })
+    } catch (error) {
+        console.log("Error in assigning new QR token")
+        return res.status(404).json({
+            success: false,
+            message: "Failure in assigning a new  QR token to table"
+        })
+    }
+}
+
+//Direct public access without login 
+const customerTableService = async (req, res) => {
+    try {
+        const token = getQRtoken(req);
+
+        if (!token) {
+            return res.status(409).json({
+                success: false,
+                message: 'Token not provided'
+            })
+        }
+
+        const table = await Prisma.table.findUnique({
+            where: {
+                qrToken: token
+            }
+        })
+        if (!table) {
+            return res.status(404).json({
+                success: false,
+                message: "Table Not Found"
+            })
+        }
+
+        if (table.status === "OUT_OF_SERVICE" && !table.isActive) {
+            return res.status(404).json({
+                success: false,
+                message: "Table is Out of Service or not active"
+            })
+        }
+        return res.status(200).json({
+            success: true,
+            message: "Table for Service found",
+            table:tableSanitizer(table),
+            menu:{}// add this later
+        })
+
+    } catch (error) {
+        console.log("Error in Customer Table Service ")
+        return res.status(404).json({
+            succes:false,
+            message:"Table is Not in Service to customer due to some reasons"
+        })
+    }
+}
+
+const tableController = {
+    createTable, listAllTableStatus, updateTable, deactivateTable, getQRPNG, newQRtoken, customerTableService
+}
+export default tableController;

@@ -90,3 +90,27 @@ enum MenuGroups {
   Drinks
   Desserts
 }
+<<<<<<< HEAD
+=======
+
+//Table Management 
+enum TableStatus {
+  AVAILABLE
+  OCCUPIED
+  RESERVED
+  OUT_OF_SERVICE
+}
+
+model Table {
+  id        String      @id @default(cuid())
+  number    Int         @unique
+  capcity   Int //in seats
+  status    TableStatus @default(AVAILABLE)
+  qrToken   String      @unique
+  isActive  Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt()
+}
+
+
+>>>>>>> f458b78 (added table operations)

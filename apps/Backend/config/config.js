@@ -32,6 +32,9 @@ if (!process.env.GOOGLE_USER) {
     throw new Error("GOOGLE_USER is not provided in the Environment Variables")
 }
 
+if (!process.env.PUBLIC_APP_URL) {
+    throw new Error("PUBLIC_APP_URL is not provided in the Environment Variables")
+}
 
 const config = {
     PORT: process.env.PORT,
@@ -41,7 +44,8 @@ const config = {
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
     GOOGLE_REFRESH_TOKEN: process.env.GOOGLE_REFRESH_TOKEN,
-    GOOGLE_USER: process.env.GOOGLE_USER
+    GOOGLE_USER: process.env.GOOGLE_USER,
+    PUBLIC_APP_URL:process.env.PUBLIC_APP_URL
 }
 
 export default config;

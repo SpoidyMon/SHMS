@@ -1,7 +1,7 @@
 import express from "express";
 import reqAuth from "../middleware/reqAuth.middleware.js";
 import reqRole from "../middleware/reqRole.middleware.js";
-import { menuController } from "../controller/menu.controller.js";
+import menuController  from "../controller/menu.controller.js";
 
 const menuRouter = express.Router();
 
