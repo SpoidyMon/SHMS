@@ -28,6 +28,22 @@ const tableSanitizer = (table) => {
     }
 }
 
+const menuItemSanitizer = (menuItem) => {
+    if (!menuItem) return null;
+
+    return {
+        id: menuItem.id,
+        name: menuItem.name,
+        description: menuItem.description,
+        price: menuItem.price,
+        image: menuItem.image,
+        category: menuItem.category ?? null,
+        isVeg: menuItem.isVeg,
+        isDeleted: menuItem.isDeleted,
+        isAvailable: menuItem.isAvailable
+    };
+};
+
 
 const createTable = async (req, res) => {
     try {
@@ -394,18 +410,20 @@ const customerTableService = async (req, res) => {
                 message: "Table is Out of Service or not active"
             })
         }
+        //change later
+        const servingMenu= await Prisma.menuItem.findFirst() //  not appropriate
         return res.status(200).json({
             success: true,
             message: "Table for Service found",
-            table:tableSanitizer(table),
-            menu:{}// add this later
+            table: tableSanitizer(table),
+            menu: menuItemSanitizer(servingMenu)// add this later
         })
 
     } catch (error) {
         console.log("Error in Customer Table Service ")
         return res.status(404).json({
-            succes:false,
-            message:"Table is Not in Service to customer due to some reasons"
+            succes: false,
+            message: "Table is Not in Service to customer due to some reasons"
         })
     }
 }

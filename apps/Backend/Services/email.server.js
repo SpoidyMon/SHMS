@@ -26,12 +26,8 @@ transporter.verify((error, success) => { // verifying the connection
 export const sendEmail = async (to, subject, text, html) => {
     try {
         const info = await transporter.sendMail({
-<<<<<<< HEAD
-            from: `"Your Name" <${config.GOOGLE_USER}>`, // sender address
-=======
             from: `"SMHS Team" <${config.GOOGLE_USER}>`, // sender address
 
->>>>>>> f458b78 (added table operations)
             to, // list of receivers
             subject, // Subject line
             text, // plain text body

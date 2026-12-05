@@ -260,11 +260,7 @@ const isAvailableToggle = async (req, res) => {
     }
 };
 
-<<<<<<< HEAD
 export const menuController = {
-=======
-const menuController = {
->>>>>>> f458b78 (added table operations)
     createMenuItem,
     deleteMenuItem,
     editMenuitem,
