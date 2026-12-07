@@ -80,7 +80,7 @@ model MenuItem {
 }
 
 enum VegNonveg {
-  VegNon
+  VEG
   NONVEG
 }
 

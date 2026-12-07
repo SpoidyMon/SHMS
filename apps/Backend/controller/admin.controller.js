@@ -68,6 +68,7 @@ const createStaffMember = async (req, res) => {
     }
 }
 
+// resendInvitaionEmail does not validate missing email
 const resendInvitaionEmail = async (req, res) => {
     try {
         const { username, email, role, mobileNo } = req.body

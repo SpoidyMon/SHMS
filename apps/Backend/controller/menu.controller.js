@@ -40,7 +40,7 @@ const createMenuItem = async (req, res) => {
             !Number.isInteger(price) || price < 0 ||
             typeof image !== "string" || !image.trim() ||
             !Number.isInteger(categoryId) || categoryId <= 0 ||
-            !["VegNon", "NONVEG"].includes(isVeg)
+            !["VEG", "NONVEG"].includes(isVeg)
         ) {
             return res.status(400).json({
                 success: false,

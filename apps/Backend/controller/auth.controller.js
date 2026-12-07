@@ -28,6 +28,13 @@ const registerController = async (req, res) => {
             });
         }
 
+        if(role === "ADMIN"){
+            return res.status(409).json({
+                success:false,
+                message:"U can't register as an Admin"
+            })
+        }
+
         const existingUser = await Prisma.user.findUnique({
             where: { email }
         });
@@ -264,7 +271,8 @@ const verifyEmailController = async (req, res) => {
                 id: user.id
             },
             data: {
-                verified: true
+                verified: true,
+                status:'ACTIVE'
             }
         });
 

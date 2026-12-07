@@ -428,6 +428,9 @@ const customerTableService = async (req, res) => {
     }
 }
 
+
+//need to create a status update and add it to the routes
+
 const tableController = {
     createTable, listAllTableStatus, updateTable, deactivateTable, getQRPNG, newQRtoken, customerTableService
 }
