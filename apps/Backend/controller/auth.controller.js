@@ -5,6 +5,7 @@ import JWT from "jsonwebtoken";
 import crypto from "crypto"
 import { sendEmail } from "../Services/email.server.js";
 import { generateSecureOtp, getOtpHtml } from "../Utils/util.js";
+import { logAudit } from "../config/logs.audit.js";
 
 const sanitizer = (user) => {
     if (!user) return null;
@@ -21,17 +22,17 @@ const sanitizer = (user) => {
 
 const registerController = async (req, res) => {
     try {
-        const { username, email, password, mobileNo,role } = req.body;
+        const { username, email, password, mobileNo, role } = req.body;
         if (!username || !email || !password || !mobileNo || !role) {
             return res.status(400).json({
                 message: "Username, email, mobile no, role and password are required"
             });
         }
 
-        if(role === "ADMIN"){
+        if (role === "ADMIN") {
             return res.status(409).json({
-                success:false,
-                message:"U can't register as an Admin"
+                success: false,
+                message: "U can't register as an Admin"
             })
         }
 
@@ -110,11 +111,19 @@ const loginController = async (req, res) => {
         }
 
         if (!registeredUser.isActive || registeredUser.status === "DISABLED" || registeredUser.deletedAt) {
+
+            await logAudit({
+                req,
+                action: "LOGIN_FAILED_FOR_DEACTIVATED_USER",
+                entityType: "User",
+                entityId: registeredUser.id,
+                metadata: { name: registeredUser.username, role: registeredUser.role },
+            });
+
             return res.status(403).json({
                 message: "This account has been disabled or removed."
             });
         }
-
         const isPasswordValid = await bcrypt.compare(password, registeredUser.hashedpassword);
         if (!isPasswordValid) {
             return res.status(401).json({
@@ -272,7 +281,7 @@ const verifyEmailController = async (req, res) => {
             },
             data: {
                 verified: true,
-                status:'ACTIVE'
+                status: 'ACTIVE'
             }
         });
 
@@ -533,7 +542,7 @@ const setPasswordforInvited = async (req, res) => {
 
         const invitedUser = await Prisma.user.findFirst({
             where: {
-                inviteTokenHash:inviteHashedToken
+                inviteTokenHash: inviteHashedToken
             }
         })
 
@@ -562,7 +571,7 @@ const setPasswordforInvited = async (req, res) => {
         const result = await Prisma.user.updateMany({
             where: {
                 id: invitedUser.id,
-                inviteTokenHash:inviteHashedToken,
+                inviteTokenHash: inviteHashedToken,
                 inviteExpiresAt: {
                     gt: new Date(),
                 },

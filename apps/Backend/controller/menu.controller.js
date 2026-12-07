@@ -85,6 +85,14 @@ const createMenuItem = async (req, res) => {
             include: menuItemInclude
         });
 
+        await logAudit({
+            req,
+            action: "MENU_CREATED_SUCCESSFULLY",
+            entityType: "MENU",
+            entityId: newMenuItem.id,
+            metadata: { menuItem: newMenuItem.id, menuPrice: newMenuItem.price, menuName: newMenuItem.name },
+        });
+
         return res.status(201).json({
             success: true,
             message: "Menu item created successfully",
@@ -128,6 +136,14 @@ const deleteMenuItem = async (req, res) => {
             where: { id },
             data: { isDeleted: true },
             include: menuItemInclude
+        });
+
+        await logAudit({
+            req,
+            action: "MENU_ITEM_DELETED",
+            entityType: "MENU",
+            entityId: deletedItem.id,
+            metadata: { menuItem: deletedItem.id, menuPrice: deletedItem.price, menuName: deletedItem.name },
         });
 
         return res.status(200).json({
@@ -208,6 +224,14 @@ const editMenuitem = async (req, res) => {
             include: menuItemInclude
         });
 
+        await logAudit({
+            req,
+            action: "MENU_ITEM_UPDATED",
+            entityType: "MENU",
+            entityId: updatedMenuItem.id,
+            metadata: { menuItem: updatedMenuItem.id, menuPrice: updatedMenuItem.price, menuName: updatedMenuItem.name },
+        });
+
         return res.status(200).json({
             success: true,
             message: "Menu item updated successfully",
@@ -244,6 +268,14 @@ const isAvailableToggle = async (req, res) => {
             where: { id },
             data: { isAvailable: !existingItem.isAvailable },
             include: menuItemInclude
+        });
+
+        await logAudit({
+            req,
+            action: "MENU_ITEM_AVAIBILITY_CHANGED",
+            entityType: "MENU",
+            entityId: updatedMenuItem.id,
+            metadata: { menuItem: updatedMenuItem.id, menuPrice: updatedMenuItem.price, menuName: updatedMenuItem.name },
         });
 
         return res.status(200).json({

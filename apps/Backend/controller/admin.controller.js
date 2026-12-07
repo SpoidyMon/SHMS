@@ -56,6 +56,14 @@ const createStaffMember = async (req, res) => {
 
         await sendEmail(email, `Admin's Invitation as ${role}`, `Your Invite link is ${inviteLink}`, inviteHtml);
 
+        await logAudit({
+            req,
+            action: "STAFF_CREATED_SUCCESSFULLY",
+            entityType: "User",
+            entityId: invitedUser.id,
+            metadata: { UserID: invitedUser.id,username:invitedUser.username,email:invitedUser.email,role:invitedUser.role },
+        });
+
         return res.status(201).json({
             message: "Invitation Send Successfully.",
             user: sanitizer(invitedUser)
@@ -221,6 +229,14 @@ const deactivateUser = async (req, res) => {
             }
         })
 
+        await logAudit({
+            req,
+            action: "STAFF_DEACTIVATED_SUCCESSFULLY",
+            entityType: "User",
+            entityId: deactivateUser.id,
+            metadata: { UserID: deactivateUser.id,username:deactivateUser.username,email:deactivateUser.email,role:deactivateUser.role },
+        });
+
         return res.status(200).json({
             success: true,
             message: "User deactivated successfully",
@@ -278,6 +294,14 @@ const deleteStaff = async (req, res) => {
                     increment: 1
                 }
             }
+        });
+
+        await logAudit({
+            req,
+            action: "STAFF_DELETED_SUCCESSFULLY",
+            entityType: "User",
+            entityId: deletedStaff.id,
+            metadata: { UserID: deletedStaff.id,username:deletedStaff.username,email:deletedStaff.email,role:deletedStaff.role },
         });
 
         return res.status(200).json({

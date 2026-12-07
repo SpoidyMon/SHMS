@@ -79,6 +79,15 @@ const createTable = async (req, res) => {
                 message: "Table Creation failed"
             })
         }
+        await logAudit({
+            req,
+            action: "TABLE_CREATED_SUCCESSFULLY",
+            entityType: "TABLE",
+            entityId: newTable.id,
+            metadata: { tableNumber: newTable.number },
+        });
+
+
         return res.status(200).json({
             success: true,
             message: 'Table Created Successfully',
@@ -198,6 +207,14 @@ const updateTable = async (req, res) => {
             data: dataToUpdate
         })
 
+        await logAudit({
+            req,
+            action: "TABLE_UPDATED_SUCCESSFULLY",
+            entityType: "TABLE",
+            entityId: updatedTable.id,
+            metadata: { tableNumber: updatedTable.number },
+        });
+
         return res.status(200).json({
             success: true,
             message: "Table Updated Successfully",
@@ -252,6 +269,14 @@ const deactivateTable = async (req, res) => {
                 message: 'Cant Deactivate User'
             })
         }
+
+        await logAudit({
+            req,
+            action: "TABLE_DELETED_SUCCESSFULLY",
+            entityType: "TABLE",
+            entityId: deactivatedTable.id,
+            metadata: { tableNumber: deactivatedTable.number },
+        });
 
         return res.status(200).json({
             success: true,
@@ -308,6 +333,14 @@ const getQRPNG = async (req, res) => {
             "Content-Type": "image/png",
             "Content-Disposition": `inline; filename="table-${isTableExisting.number}-qr.png"`,
             "Cache-Control": "no-store", // the token can be rotated, so don't cache
+        });
+
+        await logAudit({
+            req,
+            action: "TABLE_QR_ROTATED_SUCCESSFULLY",
+            entityType: "TABLE",
+            entityId: isTableExisting.id,
+            metadata: { tableNumber: isTableExisting.number },
         });
 
         return res.status(200).send(png);
@@ -410,8 +443,9 @@ const customerTableService = async (req, res) => {
                 message: "Table is Out of Service or not active"
             })
         }
+
         //change later
-        const servingMenu= await Prisma.menuItem.findFirst() //  not appropriate
+        const servingMenu = await Prisma.menuItem.findFirst() //  not appropriate
         return res.status(200).json({
             success: true,
             message: "Table for Service found",
