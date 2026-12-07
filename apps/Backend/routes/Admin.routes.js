@@ -17,6 +17,8 @@ adminRouter.post("/resend-inviteEmail",adminController.resendInvitaionEmail)
 // adminRouter.post("/resend-inviteEmail", adminController.resendInvitaionEmail);
 adminRouter.get("/staff", adminController.listallstaff);
 adminRouter.patch("/deactivate-staff", adminController.deactivateUser);
+adminRouter.patch("/update-staff", adminController.updateStaff);
+adminRouter.patch("/update-staff/:id", adminController.updateStaff);
 adminRouter.delete("/delete-staff", adminController.deleteStaff);
 
 export default adminRouter;

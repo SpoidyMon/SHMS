@@ -3,6 +3,7 @@ import { sendEmail } from "../Services/email.server.js";
 import { staffInviteTemplate } from "../Utils/util.js";
 import crypto from "crypto";
 import config from "../config/config.js";
+import { logAudit } from "../config/logs.audit.js";
 
 const sanitizer = (user) => {
     if (!user) return null;
@@ -61,7 +62,7 @@ const createStaffMember = async (req, res) => {
             action: "STAFF_CREATED_SUCCESSFULLY",
             entityType: "User",
             entityId: invitedUser.id,
-            metadata: { UserID: invitedUser.id,username:invitedUser.username,email:invitedUser.email,role:invitedUser.role },
+            metadata: { UserID: invitedUser.id, username: invitedUser.username, email: invitedUser.email, role: invitedUser.role },
         });
 
         return res.status(201).json({
@@ -116,7 +117,7 @@ const resendInvitaionEmail = async (req, res) => {
 
         //regenerating token 
         const token = crypto.randomBytes(32).toString("hex")
-        const invitedUser=await Prisma.user.update({
+        const invitedUser = await Prisma.user.update({
             where: {
                 email
             },
@@ -197,7 +198,7 @@ const deactivateUser = async (req, res) => {
             })
         }
         const isUserExisting = await Prisma.user.findUnique({
-            where: {  
+            where: {
                 email,
             }
         })
@@ -217,7 +218,7 @@ const deactivateUser = async (req, res) => {
 
         const deactivatedUser = await Prisma.user.update({
             where: {
-                id:Number(id)
+                id: Number(id)
             },
             data: {
                 isActive: false,
@@ -231,10 +232,10 @@ const deactivateUser = async (req, res) => {
 
         await logAudit({
             req,
-            action: "STAFF_DEACTIVATED_SUCCESSFULLY",
+            action: deactivatedUser.isActive ? "STAFF_ACTIVATED" : "STAFF_DEACTIVATED",
             entityType: "User",
             entityId: deactivateUser.id,
-            metadata: { UserID: deactivateUser.id,username:deactivateUser.username,email:deactivateUser.email,role:deactivateUser.role },
+            metadata: { UserID: deactivateUser.id, username: deactivateUser.username, email: deactivateUser.email, role: deactivateUser.role },
         });
 
         return res.status(200).json({
@@ -301,7 +302,7 @@ const deleteStaff = async (req, res) => {
             action: "STAFF_DELETED_SUCCESSFULLY",
             entityType: "User",
             entityId: deletedStaff.id,
-            metadata: { UserID: deletedStaff.id,username:deletedStaff.username,email:deletedStaff.email,role:deletedStaff.role },
+            metadata: { UserID: deletedStaff.id, username: deletedStaff.username, email: deletedStaff.email, role: deletedStaff.role },
         });
 
         return res.status(200).json({
@@ -321,6 +322,147 @@ const deleteStaff = async (req, res) => {
     }
 }
 
+const updateStaff = async (req, res) => {
+    try {
+        const id = req.params?.id ?? req.body?.id ?? req.query?.id;
+        const parsedId = Number(id);
+        if (!Number.isInteger(parsedId) || parsedId <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid staff ID is required"
+            });
+        }
 
-const adminController = { createStaffMember, resendInvitaionEmail, listallstaff, deactivateUser,deleteStaff }
+        const { username, email, mobileNo, role } = req.body ?? {};
+        const dataToUpdate = {};
+
+        if (username !== undefined) {
+            if (typeof username !== "string" || !username.trim()) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Username must be a non-empty string"
+                });
+            }
+            dataToUpdate.username = username.trim();
+        }
+
+        if (email !== undefined) {
+            if (typeof email !== "string" || !email.trim()) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Email must be a non-empty string"
+                });
+            }
+            dataToUpdate.email = email.trim().toLowerCase();
+        }
+
+        if (mobileNo !== undefined) {
+            if (typeof mobileNo !== "string" || !mobileNo.trim()) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Mobile number must be a non-empty string"
+                });
+            }
+            dataToUpdate.mobileNo = mobileNo.trim();
+        }
+
+        if (role !== undefined) {
+            if (typeof role !== "string") {
+                return res.status(400).json({
+                    success: false,
+                    message: "A valid staff role is required"
+                });
+            }
+            const normalizedRole = role.trim().toUpperCase();
+            if (!["SUPERVISOR", "MANAGER", "CHEF", "WAITER"].includes(normalizedRole)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Role must be one of SUPERVISOR, MANAGER, CHEF, or WAITER"
+                });
+            }
+            dataToUpdate.role = normalizedRole;
+        }
+
+        if (Object.keys(dataToUpdate).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "At least one editable field is required"
+            });
+        }
+
+        const existingStaff = await Prisma.user.findFirst({
+            where: {
+                id: parsedId,
+                deletedAt: null,
+                role: {
+                    not: "ADMIN"
+                }
+            }
+        });
+        if (!existingStaff) {
+            return res.status(404).json({
+                success: false,
+                message: "Staff member does not exist"
+            });
+        }
+
+        if (dataToUpdate.email) {
+            const emailOwner = await Prisma.user.findUnique({
+                where: { email: dataToUpdate.email }
+            });
+            if (emailOwner && emailOwner.id !== parsedId) {
+                return res.status(409).json({
+                    success: false,
+                    message: "A staff member with this email already exists"
+                });
+            }
+        }
+
+        const updatedStaff = await Prisma.user.update({
+            where: { id: parsedId },
+            data: dataToUpdate
+        });
+
+        const changes = {};
+        for (const key of Object.keys(dataToUpdate)) {
+            if (existingStaff[key] !== updatedStaff[key]) {
+                changes[key] = {
+                    from: existingStaff[key],
+                    to: updatedStaff[key]
+                };
+            }
+        }
+
+        if (Object.keys(changes).length > 0) {
+            await logAudit({
+                req,
+                action: "STAFF_UPDATED",
+                entityType: "User",
+                entityId: updatedStaff.id,
+                metadata: { changes }
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Staff member updated successfully",
+            user: sanitizer(updatedStaff)
+        });
+    } catch (error) {
+        console.error("Update staff error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update staff member"
+        });
+    }
+};
+
+const adminController = {
+    createStaffMember,
+    resendInvitaionEmail,
+    listallstaff,
+    deactivateUser,
+    deleteStaff,
+    updateStaff
+}
 export default adminController 
