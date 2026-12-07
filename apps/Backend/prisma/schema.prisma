@@ -25,11 +25,12 @@ model user {
   inviteExpiresAt DateTime?
 
   // staff management
-  tokenVersion  Int       @default(0) // bump to invalidate old JWTs
+  tokenVersion  Int        @default(0) // bump to invalidate old JWTs
   createdById   Int? // which admin created this staff
   deactivatedAt DateTime?
   deletedAt     DateTime?
   otps          otp[]
+  auditlogs     Auditlog[]
 }
 
 model otp {
@@ -108,4 +109,23 @@ model Table {
   isActive  Boolean     @default(true)
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt()
+}
+
+//logs 
+model Auditlog {
+  id         String   @id @default(cuid())
+  actorId    Int?
+  actorRole  String?
+  action     String
+  entityType String
+  entityId   Int?
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  actor user? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
 }
