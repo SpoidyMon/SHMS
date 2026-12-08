@@ -2,7 +2,7 @@
   "name": "backend",
   "module": "server.js",
   "dependencies": {
-    "@prisma/adapter-pg": "^7.10.0",
+    "@prisma/adapter-pg": "6",
     "@prisma/client": "6",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",

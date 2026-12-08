@@ -24,6 +24,6 @@ app.use("/api/admin",adminRouter);
 app.use("/api/menu",menuRouter);
 
 //customer service 
-app.use("/t",public_tableRouter)
+app.use("/t", public_tableRouter);
 
 export default app;

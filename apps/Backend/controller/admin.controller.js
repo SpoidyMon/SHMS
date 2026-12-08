@@ -5,6 +5,15 @@ import crypto from "crypto";
 import config from "../config/config.js";
 import logAudit from "../config/logs.audit.js"
 
+const ALLOWED_STAFF_ROLES = ["SUPERVISOR", "MANAGER", "CHEF", "WAITER"];
+
+const parsePositiveInt = (value) => {
+    const num = Number(value);
+    return Number.isInteger(num) && num > 0 ? num : null;
+};
+
+const normalizeEmail = (email) => (typeof email === "string" ? email.trim().toLowerCase() : "");
+
 const sanitizer = (user) => {
     if (!user) return null;
     return {
@@ -20,19 +29,40 @@ const sanitizer = (user) => {
 
 const createStaffMember = async (req, res) => {
     try {
-        const { username, email, mobileNo, role } = req.body;
-        if (!username || !email || !mobileNo || !role) {
+        const { username, email, mobileNo, role } = req.body ?? {};
+        const trimmedUsername = typeof username === "string" ? username.trim() : "";
+        const normalizedEmail = normalizeEmail(email);
+        const trimmedMobile = typeof mobileNo === "string" ? mobileNo.trim() : "";
+        const normalizedRole = typeof role === "string" ? role.trim().toUpperCase() : "";
+
+        if (!trimmedUsername || !normalizedEmail || !trimmedMobile || !normalizedRole) {
             return res.status(400).json({
+                success: false,
                 message: "Username, email, mobileNo, and role are required"
             });
         }
 
+        if (normalizedRole === "ADMIN") {
+            return res.status(403).json({
+                success: false,
+                message: "Cannot invite a user with ADMIN role"
+            });
+        }
+
+        if (!ALLOWED_STAFF_ROLES.includes(normalizedRole)) {
+            return res.status(400).json({
+                success: false,
+                message: "Role must be one of SUPERVISOR, MANAGER, CHEF, or WAITER"
+            });
+        }
+
         const existingUser = await Prisma.user.findUnique({
-            where: { email }
+            where: { email: normalizedEmail }
         });
 
         if (existingUser) {
             return res.status(409).json({
+                success: false,
                 message: "Staff with this email already exists"
             });
         }
@@ -40,12 +70,11 @@ const createStaffMember = async (req, res) => {
         const token = crypto.randomBytes(32).toString("hex");
         const invitedUser = await Prisma.user.create({
             data: {
-                username,
-                email,
-                mobileNo,
-                role,
+                username: trimmedUsername,
+                email: normalizedEmail,
+                mobileNo: trimmedMobile,
+                role: normalizedRole,
                 createdById: req.user?.id || null,
-                // temporary token for the link
                 inviteTokenHash: crypto.createHash("sha256").update(token).digest("hex"),
                 inviteExpiresAt: new Date(
                     Date.now() + 24 * 60 * 60 * 1000
@@ -53,9 +82,15 @@ const createStaffMember = async (req, res) => {
             }
         });
         const inviteLink = `${config.CLIENT_URL}/set-password?token=${token}`;
-        const inviteHtml = staffInviteTemplate(inviteLink, role);
+        const inviteHtml = staffInviteTemplate(inviteLink, normalizedRole);
 
-        await sendEmail(email, `Admin's Invitation as ${role}`, `Your Invite link is ${inviteLink}`, inviteHtml);
+        try {
+            await sendEmail(normalizedEmail, `Admin's Invitation as ${normalizedRole}`, `Your Invite link is ${inviteLink}`, inviteHtml);
+        } catch (mailError) {
+            // Roll back unactivated user so failed email delivery doesn't leave a blocked email for 24h
+            await Prisma.user.delete({ where: { id: invitedUser.id } }).catch(() => {});
+            throw mailError;
+        }
 
         await logAudit({
             req,
@@ -66,43 +101,60 @@ const createStaffMember = async (req, res) => {
         });
 
         return res.status(201).json({
+            success: true,
             message: "Invitation Send Successfully.",
             user: sanitizer(invitedUser)
         });
     } catch (error) {
         console.error("Error in createstaffMember: ", error);
         return res.status(500).json({
+            success: false,
             message: "Internal Server Error"
         });
     }
 }
 
-// resendInvitaionEmail does not validate missing email
 const resendInvitaionEmail = async (req, res) => {
     try {
-        const { username, email, role, mobileNo } = req.body
+        const normalizedEmail = normalizeEmail(req.body?.email);
+        if (!normalizedEmail) {
+            return res.status(400).json({
+                success: false,
+                message: "Email is required"
+            });
+        }
 
         const isUserExisting = await Prisma.user.findUnique({
             where: {
-                email
+                email: normalizedEmail
             }
         })
-        if (!isUserExisting) {
+        if (!isUserExisting || isUserExisting.deletedAt) {
             return res.status(404).json({
+                success: false,
                 message: "User with this Email doesn't exist"
             })
+        }
+
+        if (isUserExisting.status === "DISABLED" || !isUserExisting.isActive) {
+            return res.status(409).json({
+                success: false,
+                message: "Cannot resend invite to a disabled staff member"
+            });
         }
 
         //fully resgitered or not 
         if (isUserExisting.hashedpassword) {
             return res.status(400).json({
+                success: false,
                 message: "Staff member has already set their password.",
             });
         }
 
         if (isUserExisting.status === "ACTIVE") {
             return res.status(409).json({
-                message: "Staff has already accepted the invited"
+                success: false,
+                message: "Staff has already accepted the invite"
             })
         }
 
@@ -111,6 +163,7 @@ const resendInvitaionEmail = async (req, res) => {
 
         if (!istokenExpired) {
             return res.status(409).json({
+                success: false,
                 message: "Previous Token is still valid"
             })
         }
@@ -119,7 +172,7 @@ const resendInvitaionEmail = async (req, res) => {
         const token = crypto.randomBytes(32).toString("hex")
         const invitedUser = await Prisma.user.update({
             where: {
-                email
+                email: normalizedEmail
             },
             data: {
                 inviteTokenHash: crypto.createHash("sha256").update(token).digest("hex"),
@@ -130,18 +183,28 @@ const resendInvitaionEmail = async (req, res) => {
         })
 
         const inviteLink = `${config.CLIENT_URL}/set-password?token=${token}`;
-        const inviteRole = role || isUserExisting.role;
+        const inviteRole = isUserExisting.role;
         const inviteHtml = staffInviteTemplate(inviteLink, inviteRole);
 
-        await sendEmail(email, `Admin's Invitation as ${inviteRole}`, `Your Invite link is ${inviteLink}`, inviteHtml);
+        await sendEmail(normalizedEmail, `Admin's Invitation as ${inviteRole}`, `Your Invite link is ${inviteLink}`, inviteHtml);
 
-        return res.status(201).json({
+        await logAudit({
+            req,
+            action: "STAFF_INVITE_RESENT",
+            entityType: "User",
+            entityId: String(invitedUser.id),
+            metadata: { UserID: String(invitedUser.id), email: invitedUser.email, role: inviteRole },
+        });
+
+        return res.status(200).json({
+            success: true,
             message: "Invitation Send Successfully.",
             user: sanitizer(invitedUser)
         });
     } catch (error) {
         console.error("Error in resendInvitationEmail: ", error);
         return res.status(500).json({
+            success: false,
             message: "Internal Server Error"
         });
     }
@@ -190,16 +253,21 @@ const listallstaff = async (req, res) => {
 
 const deactivateUser = async (req, res) => {
     try {
-        const { email, id } = req.body
-        if (!email || !id) {
-            return res.status(409).json({
+        const normalizedEmail = normalizeEmail(req.body?.email);
+        const parsedId = parsePositiveInt(req.body?.id);
+
+        if (!normalizedEmail || !parsedId) {
+            return res.status(400).json({
                 success: false,
-                message: "Email and Id required"
+                message: "Valid email and positive integer id are required"
             })
         }
-        const isUserExisting = await Prisma.user.findUnique({
+
+        const isUserExisting = await Prisma.user.findFirst({
             where: {
-                email,
+                id: parsedId,
+                email: normalizedEmail,
+                deletedAt: null,
             }
         })
         if (!isUserExisting) {
@@ -209,8 +277,15 @@ const deactivateUser = async (req, res) => {
             })
         }
 
-        if (isUserExisting.deactivatedAt) {
-            return res.status(404).json({
+        if (isUserExisting.role === "ADMIN") {
+            return res.status(403).json({
+                success: false,
+                message: "Cannot deactivate an ADMIN account"
+            });
+        }
+
+        if (isUserExisting.deactivatedAt || isUserExisting.status === "DISABLED" || !isUserExisting.isActive) {
+            return res.status(409).json({
                 success: false,
                 message: "User is already deactivated"
             })
@@ -218,7 +293,7 @@ const deactivateUser = async (req, res) => {
 
         const deactivatedUser = await Prisma.user.update({
             where: {
-                id: Number(id)
+                id: parsedId
             },
             data: {
                 isActive: false,
@@ -256,18 +331,20 @@ const deactivateUser = async (req, res) => {
 
 const deleteStaff = async (req, res) => {
     try {
-        const { email, id } = req.body
-        if (!email || !id) {
-            return res.status(409).json({
+        const normalizedEmail = normalizeEmail(req.body?.email);
+        const parsedId = parsePositiveInt(req.body?.id);
+
+        if (!normalizedEmail || !parsedId) {
+            return res.status(400).json({
                 success: false,
-                message: "Email and Id is required to delete the staff"
+                message: "Valid email and positive integer id are required to delete the staff"
             })
         }
 
         const isUserExisting = await Prisma.user.findFirst({
             where: {
-                id: Number(id),
-                email
+                id: parsedId,
+                email: normalizedEmail
             }
         });
         if (!isUserExisting) {
@@ -276,8 +353,14 @@ const deleteStaff = async (req, res) => {
                 message: "User With such credentials doesn't exist"
             });
         }
+        if (isUserExisting.role === "ADMIN") {
+            return res.status(403).json({
+                success: false,
+                message: "Cannot delete an ADMIN account"
+            });
+        }
         if (isUserExisting.deletedAt) {
-            return res.status(404).json({
+            return res.status(409).json({
                 success: false,
                 message: "User already has been deleted"
             });
@@ -285,7 +368,7 @@ const deleteStaff = async (req, res) => {
 
         const deletedStaff = await Prisma.user.update({
             where: {
-                id: Number(id)
+                id: parsedId
             },
             data: {
                 deletedAt: new Date(),
@@ -325,8 +408,8 @@ const deleteStaff = async (req, res) => {
 const updateStaff = async (req, res) => {
     try {
         const id = req.params?.id ?? req.body?.id ?? req.query?.id;
-        const parsedId = Number(id);
-        if (!Number.isInteger(parsedId) || parsedId <= 0) {
+        const parsedId = parsePositiveInt(id);
+        if (!parsedId) {
             return res.status(400).json({
                 success: false,
                 message: "A valid staff ID is required"
@@ -347,13 +430,14 @@ const updateStaff = async (req, res) => {
         }
 
         if (email !== undefined) {
-            if (typeof email !== "string" || !email.trim()) {
+            const normalizedEmail = normalizeEmail(email);
+            if (!normalizedEmail) {
                 return res.status(400).json({
                     success: false,
                     message: "Email must be a non-empty string"
                 });
             }
-            dataToUpdate.email = email.trim().toLowerCase();
+            dataToUpdate.email = normalizedEmail;
         }
 
         if (mobileNo !== undefined) {
@@ -374,7 +458,7 @@ const updateStaff = async (req, res) => {
                 });
             }
             const normalizedRole = role.trim().toUpperCase();
-            if (!["SUPERVISOR", "MANAGER", "CHEF", "WAITER"].includes(normalizedRole)) {
+            if (!ALLOWED_STAFF_ROLES.includes(normalizedRole)) {
                 return res.status(400).json({
                     success: false,
                     message: "Role must be one of SUPERVISOR, MANAGER, CHEF, or WAITER"
@@ -457,12 +541,69 @@ const updateStaff = async (req, res) => {
     }
 };
 
+//examination remained
+const getAuditLogs = async (req, res) => {
+    try {
+        const page = parsePositiveInt(req.query?.page) || 1;
+        const rawLimit = parsePositiveInt(req.query?.limit) || 50;
+        const limit = Math.min(rawLimit, 100);
+        const skip = (page - 1) * limit;
+
+        const where = {};
+        if (typeof req.query?.entityType === "string" && req.query.entityType.trim()) {
+            where.entityType = req.query.entityType.trim();
+        }
+        if (typeof req.query?.action === "string" && req.query.action.trim()) {
+            where.action = req.query.action.trim();
+        }
+        const actorId = parsePositiveInt(req.query?.actorId);
+        if (actorId) {
+            where.actorId = actorId;
+        }
+
+        const [total, logs] = await Promise.all([
+            Prisma.auditlog.count({ where }),
+            Prisma.auditlog.findMany({
+                where,
+                orderBy: { createdAt: "desc" },
+                skip,
+                take: limit,
+                include: {
+                    actor: {
+                        select: {
+                            id: true,
+                            username: true,
+                            email: true,
+                            role: true,
+                        },
+                    },
+                },
+            }),
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            page,
+            limit,
+            total,
+            logs,
+        });
+    } catch (error) {
+        console.error("Get audit logs error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch audit logs",
+        });
+    }
+};
+
 const adminController = {
     createStaffMember,
     resendInvitaionEmail,
     listallstaff,
     deactivateUser,
     deleteStaff,
-    updateStaff
+    updateStaff,
+    getAuditLogs
 }
 export default adminController 

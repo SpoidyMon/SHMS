@@ -7,6 +7,16 @@ import { sendEmail } from "../Services/email.server.js";
 import { generateSecureOtp, getOtpHtml } from "../Utils/util.js";
 import logAudit from "../config/logs.audit.js";
 
+const ALLOWED_PUBLIC_ROLES = ["SUPERVISOR", "MANAGER", "CHEF", "WAITER"];
+
+const normalizeEmail = (email) => (typeof email === "string" ? email.trim().toLowerCase() : "");
+
+const COOKIE_OPTIONS = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+};
+
 const sanitizer = (user) => {
     if (!user) return null;
     return {
@@ -22,22 +32,40 @@ const sanitizer = (user) => {
 
 const registerController = async (req, res) => {
     try {
-        const { username, email, password, mobileNo, role } = req.body;
-        if (!username || !email || !password || !mobileNo || !role) {
+        const { username, email, password, mobileNo, role } = req.body ?? {};
+        const trimmedUsername = typeof username === "string" ? username.trim() : "";
+        const normalizedEmail = normalizeEmail(email);
+        const trimmedMobile = typeof mobileNo === "string" ? mobileNo.trim() : "";
+        const normalizedRole = typeof role === "string" ? role.trim().toUpperCase() : "";
+
+        if (!trimmedUsername || !normalizedEmail || !password || !trimmedMobile || !normalizedRole) {
             return res.status(400).json({
                 message: "Username, email, mobile no, role and password are required"
             });
         }
 
-        if (role === "ADMIN") {
-            return res.status(409).json({
+        if (typeof password !== "string" || password.length < 6) {
+            return res.status(400).json({
+                message: "Password must be at least 6 characters long"
+            });
+        }
+
+        if (normalizedRole === "ADMIN") {
+            return res.status(403).json({
                 success: false,
                 message: "U can't register as an Admin"
             })
         }
 
+        if (!ALLOWED_PUBLIC_ROLES.includes(normalizedRole)) {
+            return res.status(400).json({
+                success: false,
+                message: "Role must be one of SUPERVISOR, MANAGER, CHEF, or WAITER"
+            });
+        }
+
         const existingUser = await Prisma.user.findUnique({
-            where: { email }
+            where: { email: normalizedEmail }
         });
 
         if (existingUser) {
@@ -50,10 +78,10 @@ const registerController = async (req, res) => {
 
         const newUser = await Prisma.user.create({
             data: {
-                username,
-                email,
-                mobileNo,
-                role,
+                username: trimmedUsername,
+                email: normalizedEmail,
+                mobileNo: trimmedMobile,
+                role: normalizedRole,
                 hashedpassword
             }
         });
@@ -70,7 +98,7 @@ const registerController = async (req, res) => {
             }
         });
 
-        await sendEmail(email, "OTP Verification", `Your OTP code is ${otp}`, html);
+        await sendEmail(normalizedEmail, "OTP Verification", `Your OTP code is ${otp}`, html);
 
         return res.status(201).json({
             message: "User registered successfully. Please verify your email with the OTP sent.",
@@ -86,16 +114,17 @@ const registerController = async (req, res) => {
 
 const loginController = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { email, password } = req.body ?? {};
+        const normalizedEmail = normalizeEmail(email);
 
-        if (!email || !password) {
+        if (!normalizedEmail || !password) {
             return res.status(400).json({
                 message: "Email and password are required"
             });
         }
 
         const registeredUser = await Prisma.user.findUnique({
-            where: { email }
+            where: { email: normalizedEmail }
         });
 
         if (!registeredUser) {
@@ -124,6 +153,13 @@ const loginController = async (req, res) => {
                 message: "This account has been disabled or removed."
             });
         }
+
+        if (!registeredUser.hashedpassword) {
+            return res.status(403).json({
+                message: "Account setup is incomplete. Please set your password using your invitation link."
+            });
+        }
+
         const isPasswordValid = await bcrypt.compare(password, registeredUser.hashedpassword);
         if (!isPasswordValid) {
             return res.status(401).json({
@@ -143,9 +179,7 @@ const loginController = async (req, res) => {
         );
 
         res.cookie("token", token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
+            ...COOKIE_OPTIONS,
             maxAge: 7 * 24 * 60 * 60 * 1000
         });
 
@@ -164,10 +198,7 @@ const loginController = async (req, res) => {
 
 const logoutController = async (req, res) => {
     try {
-        res.clearCookie("token", {
-            httpOnly: true,
-            sameSite: "strict"
-        });
+        res.clearCookie("token", COOKIE_OPTIONS);
 
         return res.status(200).json({
             message: "User logged out successfully"
@@ -216,7 +247,8 @@ const getMeController = async (req, res) => {
 
 const verifyEmailController = async (req, res) => {
     try {
-        const email = req.body?.email || req.query?.email;
+        const rawEmail = req.body?.email || req.query?.email;
+        const email = normalizeEmail(rawEmail);
         const otp = req.body?.otp || req.query?.otp;
 
         if (!email || !otp) {
@@ -304,9 +336,7 @@ const verifyEmailController = async (req, res) => {
         );
 
         res.cookie("token", token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
+            ...COOKIE_OPTIONS,
             maxAge: 7 * 24 * 60 * 60 * 1000
         });
 
@@ -325,7 +355,7 @@ const verifyEmailController = async (req, res) => {
 
 const resendOtpController = async (req, res) => {
     try {
-        const { email } = req.body;
+        const email = normalizeEmail(req.body?.email);
         if (!email) {
             return res.status(400).json({
                 message: "Email is required"
@@ -380,7 +410,7 @@ const resendOtpController = async (req, res) => {
 
 const forgetPasswordController = async (req, res) => {
     try {
-        const { email } = req.body;
+        const email = normalizeEmail(req.body?.email);
         if (!email) {
             return res.status(400).json({
                 message: "Email is not provided"
@@ -400,7 +430,7 @@ const forgetPasswordController = async (req, res) => {
         }
 
         if (!user.verified) {
-            return res.status(404).json({
+            return res.status(403).json({
                 message: "Email is not verified, Please verify "
             })
         }
@@ -442,11 +472,18 @@ const forgetPasswordController = async (req, res) => {
 
 const resetPasswordController = async (req, res) => {
     try {
-        const { email, otp, newPassword } = req.body;
+        const email = normalizeEmail(req.body?.email);
+        const { otp, newPassword } = req.body ?? {};
 
         if (!email || !otp || !newPassword) {
             return res.status(400).json({
                 message: "All credentials required"
+            });
+        }
+
+        if (typeof newPassword !== "string" || newPassword.length < 6) {
+            return res.status(400).json({
+                message: "Password must be at least 6 characters long"
             });
         }
 
@@ -533,12 +570,18 @@ const resetPasswordController = async (req, res) => {
 //setting password after invitation 
 const setPasswordforInvited = async (req, res) => {
     try {
-        const { token, password } = req.body
+        const { token, password } = req.body ?? {}
         if (!token || !password) {
-            return res.status(409).json({
+            return res.status(400).json({
                 success: false,
                 message: "Token and Password is required"
             })
+        }
+        if (typeof password !== "string" || password.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 6 characters long"
+            });
         }
         const inviteHashedToken = crypto.createHash("sha256").update(token).digest("hex");
 
@@ -563,8 +606,9 @@ const setPasswordforInvited = async (req, res) => {
         }
 
         if (invitedUser.hashedpassword) {
-            return res.status(404).json({
-                message: "Your account has alread activitated"
+            return res.status(409).json({
+                success: false,
+                message: "Your account has already been activated"
             })
         }
 
