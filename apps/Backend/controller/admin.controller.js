@@ -3,7 +3,7 @@ import { sendEmail } from "../Services/email.server.js";
 import { staffInviteTemplate } from "../Utils/util.js";
 import crypto from "crypto";
 import config from "../config/config.js";
-import { logAudit } from "../config/logs.audit.js";
+import logAudit from "../config/logs.audit.js"
 
 const sanitizer = (user) => {
     if (!user) return null;
@@ -61,8 +61,8 @@ const createStaffMember = async (req, res) => {
             req,
             action: "STAFF_CREATED_SUCCESSFULLY",
             entityType: "User",
-            entityId: invitedUser.id,
-            metadata: { UserID: invitedUser.id, username: invitedUser.username, email: invitedUser.email, role: invitedUser.role },
+            entityId: String(invitedUser.id),
+            metadata: { UserID: String(invitedUser.id), username: invitedUser.username, email: invitedUser.email, role: invitedUser.role },
         });
 
         return res.status(201).json({
@@ -234,8 +234,8 @@ const deactivateUser = async (req, res) => {
             req,
             action: deactivatedUser.isActive ? "STAFF_ACTIVATED" : "STAFF_DEACTIVATED",
             entityType: "User",
-            entityId: deactivateUser.id,
-            metadata: { UserID: deactivateUser.id, username: deactivateUser.username, email: deactivateUser.email, role: deactivateUser.role },
+            entityId: String(deactivatedUser.id),
+            metadata: { UserID: String(deactivatedUser.id), username: deactivatedUser.username, email: deactivatedUser.email, role: deactivatedUser.role },
         });
 
         return res.status(200).json({
@@ -301,8 +301,8 @@ const deleteStaff = async (req, res) => {
             req,
             action: "STAFF_DELETED_SUCCESSFULLY",
             entityType: "User",
-            entityId: deletedStaff.id,
-            metadata: { UserID: deletedStaff.id, username: deletedStaff.username, email: deletedStaff.email, role: deletedStaff.role },
+            entityId: String(deletedStaff.id),
+            metadata: { UserID: String(deletedStaff.id), username: deletedStaff.username, email: deletedStaff.email, role: deletedStaff.role },
         });
 
         return res.status(200).json({
@@ -438,7 +438,7 @@ const updateStaff = async (req, res) => {
                 req,
                 action: "STAFF_UPDATED",
                 entityType: "User",
-                entityId: updatedStaff.id,
+                entityId: String(updatedStaff.id),
                 metadata: { changes }
             });
         }

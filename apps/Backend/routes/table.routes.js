@@ -1,8 +1,8 @@
 import express from "express"
-import reqAuth from "../middleware/reqAuth.middleware";
-import reqRole from "../middleware/reqRole.middleware";
-import adminRouter from "./Admin.routes";
-import tableController from "../controller/table.controller";
+import reqAuth from "../middleware/reqAuth.middleware.js";
+import reqRole from "../middleware/reqRole.middleware.js";
+import adminRouter from "./Admin.routes.js";
+import tableController from "../controller/table.controller.js";
 
 const public_tableRouter=express.Router()
 

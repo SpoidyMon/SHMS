@@ -103,7 +103,7 @@ enum TableStatus {
 model Table {
   id        String      @id @default(cuid())
   number    Int         @unique
-  capcity   Int //in seats
+  capacity   Int //in seats
   status    TableStatus @default(AVAILABLE)
   qrToken   String      @unique
   isActive  Boolean     @default(true)
@@ -118,7 +118,7 @@ model Auditlog {
   actorRole  String?
   action     String
   entityType String
-  entityId   Int?
+  entityId   String?
   metadata   Json?
   ip         String?
   createdAt  DateTime @default(now())

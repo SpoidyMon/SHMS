@@ -5,7 +5,7 @@ import JWT from "jsonwebtoken";
 import crypto from "crypto"
 import { sendEmail } from "../Services/email.server.js";
 import { generateSecureOtp, getOtpHtml } from "../Utils/util.js";
-import { logAudit } from "../config/logs.audit.js";
+import logAudit from "../config/logs.audit.js";
 
 const sanitizer = (user) => {
     if (!user) return null;
@@ -116,7 +116,7 @@ const loginController = async (req, res) => {
                 req,
                 action: "LOGIN_FAILED_FOR_DEACTIVATED_USER",
                 entityType: "User",
-                entityId: registeredUser.id,
+                entityId: String(registeredUser.id),
                 metadata: { name: registeredUser.username, role: registeredUser.role },
             });
 
@@ -144,6 +144,7 @@ const loginController = async (req, res) => {
 
         res.cookie("token", token, {
             httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
             sameSite: "strict",
             maxAge: 7 * 24 * 60 * 60 * 1000
         });
@@ -304,6 +305,7 @@ const verifyEmailController = async (req, res) => {
 
         res.cookie("token", token, {
             httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
             sameSite: "strict",
             maxAge: 7 * 24 * 60 * 60 * 1000
         });

@@ -1,6 +1,6 @@
 import { prisma as Prisma } from "../config/database.js";
 
-export const logAudit = async ({ req, action, entityType, entityId, metadata }) => {
+const logAudit = async ({ req, action, entityType, entityId, metadata }) => {
     try {
         await Prisma.auditlog.create({
             data:{
@@ -18,3 +18,5 @@ export const logAudit = async ({ req, action, entityType, entityId, metadata }) 
         console.log("Audit log Failed ",error)
     }
 }
+
+export default logAudit;

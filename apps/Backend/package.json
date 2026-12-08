@@ -1,6 +1,6 @@
 {
   "name": "backend",
-  "module": "index.ts",
+  "module": "server.js",
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "6",

@@ -1,4 +1,5 @@
 import { prisma as Prisma } from "../config/database.js";
+import logAudit from "../config/logs.audit.js";
 
 const menuItemSanitizer = (menuItem) => {
     if (!menuItem) return null;
@@ -89,8 +90,8 @@ const createMenuItem = async (req, res) => {
             req,
             action: "MENU_CREATED_SUCCESSFULLY",
             entityType: "MENU",
-            entityId: newMenuItem.id,
-            metadata: { menuItem: newMenuItem.id, menuPrice: newMenuItem.price, menuName: newMenuItem.name },
+            entityId: String(newMenuItem.id),
+            metadata: { menuItem: String(newMenuItem.id), menuPrice: newMenuItem.price, menuName: newMenuItem.name },
         });
 
         return res.status(201).json({
@@ -142,8 +143,8 @@ const deleteMenuItem = async (req, res) => {
             req,
             action: "MENU_ITEM_DELETED",
             entityType: "MENU",
-            entityId: deletedItem.id,
-            metadata: { menuItem: deletedItem.id, menuPrice: deletedItem.price, menuName: deletedItem.name },
+            entityId: String(deletedItem.id),
+            metadata: { menuItem: String(deletedItem.id), menuPrice: deletedItem.price, menuName: deletedItem.name },
         });
 
         return res.status(200).json({
@@ -228,8 +229,8 @@ const editMenuitem = async (req, res) => {
             req,
             action: "MENU_ITEM_UPDATED",
             entityType: "MENU",
-            entityId: updatedMenuItem.id,
-            metadata: { menuItem: updatedMenuItem.id, menuPrice: updatedMenuItem.price, menuName: updatedMenuItem.name },
+            entityId: String(updatedMenuItem.id),
+            metadata: { menuItem: String(updatedMenuItem.id), menuPrice: updatedMenuItem.price, menuName: updatedMenuItem.name },
         });
 
         return res.status(200).json({
@@ -274,8 +275,8 @@ const isAvailableToggle = async (req, res) => {
             req,
             action: "MENU_ITEM_AVAIBILITY_CHANGED",
             entityType: "MENU",
-            entityId: updatedMenuItem.id,
-            metadata: { menuItem: updatedMenuItem.id, menuPrice: updatedMenuItem.price, menuName: updatedMenuItem.name },
+            entityId: String(updatedMenuItem.id),
+            metadata: { menuItem: String(updatedMenuItem.id), menuPrice: updatedMenuItem.price, menuName: updatedMenuItem.name },
         });
 
         return res.status(200).json({

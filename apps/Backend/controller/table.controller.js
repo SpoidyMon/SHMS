@@ -1,18 +1,31 @@
-import { getFips, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { prisma as Prisma } from "../config/database.js"
 import QRCode from "qrcode"
 import config from "../config/config.js";
+import logAudit from "../config/logs.audit.js";
 
 
 const getTableId = (req) => {
-    const id = Number(req.params.id);
-    return Number.isInteger(id) && id > 0 ? id : null;
-}
+    const id = req.params.id?.trim();
+    return id && id.length > 0 ? id : null;
+};
 
 const getQRtoken = (req) => {
-    const token = req.params?.qrToken;
-    return typeof token === "string" && token.length === 16 ? token : "";
+    const token = req.params?.qrtoken;
+    return typeof token === "string" && token.length === 22 ? token : "";
 };
+
+const generatedToken = () => randomBytes(16).toString("base64url")
+
+const publicEndpoint_tableSanitizer = (table) => {
+    if (!table) return null;
+
+    return {
+        number: table.number,
+        capacity: table.capacity,
+        status: table.status,
+    }
+}
 
 const tableSanitizer = (table) => {
     if (!table) return null;
@@ -20,7 +33,7 @@ const tableSanitizer = (table) => {
     return {
         id: table.id,
         number: table.number,
-        capcity: table.number,
+        capacity: table.capacity,
         status: table.status,
         isActive: table.isActive,
         createdAt: table.createdAt,
@@ -65,12 +78,11 @@ const createTable = async (req, res) => {
                 message: 'Table Already Exist'
             })
         }
-        const generatedToken = () => randomBytes(16).toString("base64url")
         const newTable = await Prisma.table.create({
             data: {
                 number,
                 capacity,
-                qrToken: generatedToken
+                qrToken: generatedToken()
             }
         })
         if (!newTable) {
@@ -107,7 +119,10 @@ const listAllTableStatus = async (req, res) => {
         const allTables = await Prisma.table.findMany({
             select: {
                 id: true,
-                status: true
+                status: true,
+                number:true,
+                capacity:true,
+                isActive:true
             }
         })
 
@@ -118,10 +133,12 @@ const listAllTableStatus = async (req, res) => {
             })
         }
 
-        return res.status(404).json({
+        const sanitizedTables=allTables.map(table=>tableSanitizer(table))
+
+        return res.status(200).json({
             success: true,
             message: "Listed All Tables",
-            table: tableSanitizer(allTables)
+            tables: sanitizedTables,
         })
 
     } catch (error) {
@@ -235,6 +252,12 @@ const deactivateTable = async (req, res) => {
     try {
         const id = getTableId(req);
 
+        if (!id) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid table ID"
+            });
+        }
         const isTableExisting = await Prisma.table.findUnique({
             where: {
                 id
@@ -298,6 +321,13 @@ const getQRPNG = async (req, res) => {
     try {
         const id = getTableId(req);
 
+        if (!id) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid table ID"
+            });
+        }
+
         const isTableExisting = await Prisma.table.findUnique({
             where: {
                 id
@@ -309,7 +339,7 @@ const getQRPNG = async (req, res) => {
         if (!isTableExisting) {
             return res.status(409).json({
                 success: false,
-                message: 'Table Doesnt Exist'
+                message: 'INVALID TABLE ID'
             })
         }
 
@@ -335,14 +365,6 @@ const getQRPNG = async (req, res) => {
             "Cache-Control": "no-store", // the token can be rotated, so don't cache
         });
 
-        await logAudit({
-            req,
-            action: "TABLE_QR_ROTATED_SUCCESSFULLY",
-            entityType: "TABLE",
-            entityId: isTableExisting.id,
-            metadata: { tableNumber: isTableExisting.number },
-        });
-
         return res.status(200).send(png);
 
     } catch (error) {
@@ -360,12 +382,19 @@ const newQRtoken = async (req, res) => {
     try {
         const id = getTableId(req);
 
+        if (!id) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid table ID"
+            });
+        }
+
         const table = await Prisma.table.findUnique({
             where: {
                 id
             },
             select: {
-                qrToken: true
+                qrToken: generatedToken()
             }
         })
 
@@ -382,14 +411,12 @@ const newQRtoken = async (req, res) => {
             })
         }
 
-        //invalidating the old QR
-        const generatedToken = () => randomBytes(16).toString("base64url")
         const tableUpdate = await Prisma.table.update({
             where: {
                 id
             },
             data: {
-                qrToken: generatedToken
+                qrToken: generatedToken()
             }
         })
         if (!tableUpdate) {
@@ -398,6 +425,14 @@ const newQRtoken = async (req, res) => {
                 message: "Table QR token cant be Updated"
             })
         }
+
+        await logAudit({
+            req,
+            action: "TABLE_QR_ROTATED_SUCCESSFULLY",
+            entityType: "TABLE",
+            entityId: tableUpdate.id,
+            metadata: { tableNumber: tableUpdate.number },
+        });
 
         return res.status(200).json({
             success: true,
@@ -449,7 +484,8 @@ const customerTableService = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Table for Service found",
-            table: tableSanitizer(table),
+            //only req details of the table are returned
+            table: publicEndpoint_tableSanitizer(table),
             menu: menuItemSanitizer(servingMenu)// add this later
         })
 
