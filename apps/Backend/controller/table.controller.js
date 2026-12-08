@@ -52,7 +52,6 @@ const menuItemSanitizer = (menuItem) => {
         image: menuItem.image,
         category: menuItem.category ?? null,
         isVeg: menuItem.isVeg,
-        isDeleted: menuItem.isDeleted,
         isAvailable: menuItem.isAvailable
     };
 };
@@ -60,11 +59,11 @@ const menuItemSanitizer = (menuItem) => {
 
 const createTable = async (req, res) => {
     try {
-        const { number, capacity } = req.body;
-        if (!number || !capacity) {
-            return res.status(409).json({
+        const { number, capacity } = req.body ?? {};
+        if (!Number.isInteger(number) || number <= 0 || !Number.isInteger(capacity) || capacity <= 0) {
+            return res.status(400).json({
                 success: false,
-                message: 'Number and capacity required for the table is required'
+                message: 'Valid positive integer table number and capacity are required'
             })
         }
         const isTableExisting = await Prisma.table.findUnique({
@@ -73,7 +72,7 @@ const createTable = async (req, res) => {
             }
         })
         if (isTableExisting) {
-            return res.status(405).json({
+            return res.status(409).json({
                 success: false,
                 message: 'Table Already Exist'
             })
@@ -85,12 +84,6 @@ const createTable = async (req, res) => {
                 qrToken: generatedToken()
             }
         })
-        if (!newTable) {
-            return res.status(409).json({
-                success: false,
-                message: "Table Creation failed"
-            })
-        }
         await logAudit({
             req,
             action: "TABLE_CREATED_SUCCESSFULLY",
@@ -100,16 +93,16 @@ const createTable = async (req, res) => {
         });
 
 
-        return res.status(200).json({
+        return res.status(201).json({
             success: true,
             message: 'Table Created Successfully',
             table: tableSanitizer(newTable)
         })
     } catch (error) {
         console.log("Error in createTable Controller " + error)
-        return res.status(404).json({
+        return res.status(500).json({
             success: false,
-            message: "Failed in Creating a Table  "
+            message: "Failed in Creating a Table"
         })
     }
 }
@@ -120,20 +113,18 @@ const listAllTableStatus = async (req, res) => {
             select: {
                 id: true,
                 status: true,
-                number:true,
-                capacity:true,
-                isActive:true
+                number: true,
+                capacity: true,
+                isActive: true,
+                createdAt: true,
+                updatedAt: true
+            },
+            orderBy: {
+                number: "asc"
             }
         })
 
-        if (!allTables) {
-            return res.status(404).json({
-                success: true,
-                message: "No Tables in DB"
-            })
-        }
-
-        const sanitizedTables=allTables.map(table=>tableSanitizer(table))
+        const sanitizedTables = allTables.map(table => tableSanitizer(table))
 
         return res.status(200).json({
             success: true,
@@ -143,7 +134,7 @@ const listAllTableStatus = async (req, res) => {
 
     } catch (error) {
         console.log("Error in listALlTableStatus " + error)
-        return res.status(404).json({
+        return res.status(500).json({
             success: false,
             message: 'Failed in Listing all table status'
         })
@@ -157,7 +148,7 @@ const updateTable = async (req, res) => {
         if (!id) {
             return res.status(400).json({
                 success: false,
-                message: "A valid menu item ID is required"
+                message: "A valid table ID is required"
             });
         }
 
@@ -165,20 +156,20 @@ const updateTable = async (req, res) => {
         const dataToUpdate = {}
 
         if (capacity !== undefined) {
-            if (!Number.isInteger(capacity) || capacity < 0) {
+            if (!Number.isInteger(capacity) || capacity <= 0) {
                 return res.status(400).json({
                     success: false,
-                    message: "Capacity must be a non-negative integer"
+                    message: "Capacity must be a positive integer"
                 });
             }
             dataToUpdate.capacity = capacity;
         }
 
         if (status !== undefined) {
-            const statusArray = [AVAILABLE,
-                OCCUPIED,
-                RESERVED,
-                OUT_OF_SERVICE]
+            const statusArray = ["AVAILABLE",
+                "OCCUPIED",
+                "RESERVED",
+                "OUT_OF_SERVICE"]
             if (!statusArray.includes(status)) {
                 return res.status(400).json({
                     success: false,
@@ -189,7 +180,7 @@ const updateTable = async (req, res) => {
         }
 
         if (isActive !== undefined) {
-            if (typeof isActive !== Boolean || capacity < 0) {
+            if (typeof isActive !== "boolean") {
                 return res.status(400).json({
                     success: false,
                     message: "isActive must be a True or False"
@@ -211,10 +202,10 @@ const updateTable = async (req, res) => {
             }
         })
 
-        if (isTableAlreadyExisting) {
-            return res.status(409).json({
+        if (!isTableAlreadyExisting) {
+            return res.status(404).json({
                 success: false,
-                message: "Table is already Existing"
+                message: "Table does not exist"
             })
         }
         const updatedTable = await Prisma.table.update({
@@ -239,9 +230,9 @@ const updateTable = async (req, res) => {
         })
     } catch (error) {
         console.log("Error in UpdateTable " + error)
-        return res.status(404).json({
+        return res.status(500).json({
             success: false,
-            message: 'Failed in updating table '
+            message: 'Failed in updating table'
         })
     }
 }
@@ -265,12 +256,12 @@ const deactivateTable = async (req, res) => {
         })
 
         if (!isTableExisting) {
-            return res.status(409).json({
+            return res.status(404).json({
                 success: false,
                 message: "Table Doesn't Exist"
             })
         }
-        if (!isTableExisting.status === "OUT_OF_SERVICE" || !isTableExisting.isActive) {
+        if (isTableExisting.status === "OUT_OF_SERVICE" && !isTableExisting.isActive) {
             return res.status(409).json({
                 success: false,
                 message: 'Table already deactivated'
@@ -286,12 +277,6 @@ const deactivateTable = async (req, res) => {
                 isActive: false
             }
         })
-        if (!deactivatedTable) {
-            return res.status(404).json({
-                success: false,
-                message: 'Cant Deactivate User'
-            })
-        }
 
         await logAudit({
             req,
@@ -309,9 +294,9 @@ const deactivateTable = async (req, res) => {
 
     } catch (error) {
         console.log("Error in deactivateTable " + error)
-        return res.status(404).json({
+        return res.status(500).json({
             success: false,
-            message: 'Failed in deactivating table '
+            message: 'Failed in deactivating table'
         })
     }
 }
@@ -337,13 +322,13 @@ const getQRPNG = async (req, res) => {
             }
         })
         if (!isTableExisting) {
-            return res.status(409).json({
+            return res.status(404).json({
                 success: false,
-                message: 'INVALID TABLE ID'
+                message: 'Table does not exist'
             })
         }
 
-        if (isTableExisting.status === 'OUT_OF_SERVICE' && !isTableExisting.isActive) {
+        if (isTableExisting.status === 'OUT_OF_SERVICE' || !isTableExisting.isActive) {
             return res.status(409).json({
                 success: false,
                 message: "Table Has been deactivated"
@@ -369,9 +354,9 @@ const getQRPNG = async (req, res) => {
 
     } catch (error) {
         console.log("Error in getting QR PNG " + error)
-        return res.status(404).json({
+        return res.status(500).json({
             success: false,
-            message: 'Failed in getting QR table '
+            message: 'Failed in getting QR table'
         })
 
     }
@@ -394,7 +379,7 @@ const newQRtoken = async (req, res) => {
                 id
             },
             select: {
-                qrToken: generatedToken()
+                qrToken: true, status: true, isActive: true
             }
         })
 
@@ -404,8 +389,8 @@ const newQRtoken = async (req, res) => {
                 message: "Table Doesnt Exist"
             })
         }
-        if (table.status === "OUT_OF_SERVICE" && !table.isActive) {
-            return res.status(404).json({
+        if (table.status === "OUT_OF_SERVICE" || !table.isActive) {
+            return res.status(409).json({
                 success: false,
                 message: "Table is Out of Service or not active"
             })
@@ -419,12 +404,6 @@ const newQRtoken = async (req, res) => {
                 qrToken: generatedToken()
             }
         })
-        if (!tableUpdate) {
-            return res.status(404).json({
-                success: false,
-                message: "Table QR token cant be Updated"
-            })
-        }
 
         await logAudit({
             req,
@@ -440,10 +419,10 @@ const newQRtoken = async (req, res) => {
             table: tableSanitizer(tableUpdate)
         })
     } catch (error) {
-        console.log("Error in assigning new QR token")
-        return res.status(404).json({
+        console.log("Error in assigning new QR token", error)
+        return res.status(500).json({
             success: false,
-            message: "Failure in assigning a new  QR token to table"
+            message: "Failure in assigning a new QR token to table"
         })
     }
 }
@@ -454,9 +433,9 @@ const customerTableService = async (req, res) => {
         const token = getQRtoken(req);
 
         if (!token) {
-            return res.status(409).json({
+            return res.status(404).json({
                 success: false,
-                message: 'Token not provided'
+                message: 'Invalid QR'
             })
         }
 
@@ -465,35 +444,49 @@ const customerTableService = async (req, res) => {
                 qrToken: token
             }
         })
-        if (!table) {
+        if (!table || table.status === "OUT_OF_SERVICE" || !table.isActive) {
             return res.status(404).json({
                 success: false,
-                message: "Table Not Found"
+                message: "Invalid QR"
             })
         }
 
-        if (table.status === "OUT_OF_SERVICE" && !table.isActive) {
-            return res.status(404).json({
-                success: false,
-                message: "Table is Out of Service or not active"
-            })
-        }
+        const servingMenu = await Prisma.menuItem.findMany({
+            where: {
+                isDeleted: false,
+                isAvailable: true,
+                category: {
+                    isActive: true
+                }
+            },
+            // include: {
+            //     category: {
+            //         select: {
+            //             id: true,
+            //             name: true,
+            //             displayOrder: true
+            //         }
+            //     }
+            // },
+            // orderBy: [
+            //     { category: { displayOrder: "asc" } },
+            //     { name: "asc" }
+            // ]
+        })
 
-        //change later
-        const servingMenu = await Prisma.menuItem.findFirst() //  not appropriate
         return res.status(200).json({
             success: true,
             message: "Table for Service found",
             //only req details of the table are returned
             table: publicEndpoint_tableSanitizer(table),
-            menu: menuItemSanitizer(servingMenu)// add this later
+            menu: servingMenu.map(menuItemSanitizer)
         })
 
     } catch (error) {
-        console.log("Error in Customer Table Service ")
-        return res.status(404).json({
-            succes: false,
-            message: "Table is Not in Service to customer due to some reasons"
+        console.log("Error in Customer Table Service", error)
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
         })
     }
 }
