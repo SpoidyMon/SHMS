@@ -17,6 +17,7 @@
   "private": true,
   "scripts": {
     "dev": "bun --watch server.js",
+    "seed:admin": "bun run scripts/seedAdmin.js",
     "start": "bun server.js"
   },
   "type": "module",

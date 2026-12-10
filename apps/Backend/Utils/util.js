@@ -5,42 +5,66 @@ export function generateSecureOtp() {
     return (100000 + (array[0] % 900000)).toString();
 }
 
-export function getOtpHtml(otp) {
+export function getOtpHtml(otp, { appName = 'SMHS', expiryMinutes = 10 } = {}) {
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OTP Verification</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f4f4;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-        }
-        .container {
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 5px;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-            text-align: center;
-        }
-        .otp {
-            font-size: 24px;
-            font-weight: bold;
-            color: #333;
-        }
-    </style>
+    <title>Your Verification Code</title>
 </head>
-<body>
-    <div class="container">
-        <h2>Your OTP Code</h2>
-        <p class="otp">${otp}</p>
-        <p>Please use this code to verify your email address.</p>
-    </div>
+<body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111827; -webkit-font-smoothing: antialiased;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f3f4f6; padding: 40px 16px;">
+        <tr>
+            <td align="center">j
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 460px; background-color: #ffffff; border-radius: 12px; border: 1px solid #e5e7eb; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);">
+                    <!-- Header -->
+                    <tr>
+                        <td style="padding: 28px 32px 12px; text-align: center;">
+                            <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #4f46e5;">
+                                ${appName}
+                            </div>
+                            <h1 style="margin: 10px 0 0; font-size: 22px; font-weight: 700; line-height: 1.3; color: #111827;">
+                                Verify your email address
+                            </h1>
+                        </td>
+                    </tr>
+
+                    <!-- Body -->
+                    <tr>
+                        <td style="padding: 8px 32px 24px; text-align: center; font-size: 15px; line-height: 1.6; color: #4b5563;">
+                            Enter the one-time verification code below to complete your sign-in. This code is valid for <strong style="color: #111827;">${expiryMinutes} minutes</strong>.
+                        </td>
+                    </tr>
+
+                    <!-- OTP Box -->
+                    <tr>
+                        <td style="padding: 0 32px 28px;" align="center">
+                            <div style="background-color: #f5f7ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 18px 24px; display: inline-block;">
+                                <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #3730a3; display: block;">
+                                    ${otp}
+                                </span>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Security Note -->
+                    <tr>
+                        <td style="padding: 0 32px 28px; text-align: center; font-size: 13px; line-height: 1.5; color: #6b7280;">
+                            Didn't request this code? You can safely ignore this email—your account remains secure.
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="background-color: #f9fafb; border-top: 1px solid #e5e7eb; padding: 16px 24px; text-align: center; font-size: 12px; color: #9ca3af;">
+                            Sent by ${appName} &bull; Automated security message
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>`;
 }

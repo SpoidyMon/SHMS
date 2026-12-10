@@ -1,52 +1,44 @@
 import { useContext } from 'react'
 import { AuthContext } from '../auth.context'
 import { login, logout, register, verifyEmail, resendOtp, forgotPassword, resetPassword, setPassword } from '../Services/Auth.services'
+import { queryClient } from "../../../lib/queryClinet"
 
 export const useAuth = () => {
-    const { user, setUser, loading, setLoading } = useContext(AuthContext)
+    const { user, setUser, loading, error } = useContext(AuthContext)
 
     const handleLogin = async ({ email, password }) => {
-        setLoading(true);
         try {
             const data = await login({ email, password });
             setUser(data?.user ?? null);
             return data;
         } catch (error) {
-            console.log(error);
-            throw error;
-        } finally {
-            setLoading(false);
+            console.log(error)
+            throw error
         }
     }
 
     const handleRegister = async ({ username, email, password, mobileNo, role }) => {
-        setLoading(true);
         try {
             const data = await register({ username, email, password, mobileNo, role });
             return data;
         } catch (error) {
             console.log(error);
             throw error;
-        } finally {
-            setLoading(false);
         }
     }
 
     const handleLogout = async () => {
-        setLoading(true);
         try {
             await logout();
             setUser(null);
+            queryClient.clear();
         } catch (error) {
             console.log(error);
             throw error;
-        } finally {
-            setLoading(false);
         }
     }
 
     const handleVerifyEmail = async ({ email, otp }) => {
-        setLoading(true);
         try {
             const data = await verifyEmail({ email, otp })
             if (data?.user) {
@@ -56,8 +48,6 @@ export const useAuth = () => {
         } catch (error) {
             console.log(error);
             throw error;
-        } finally {
-            setLoading(false);
         }
     }
 
@@ -98,9 +88,11 @@ export const useAuth = () => {
             console.log(error)
             throw error
         }
+
     }
 
-    return { user, setUser, loading, setLoading, handleLogin, handleRegister, handleLogout, handleForgetPassword, handleResetPassword, handleVerifyEmail, handleResendOtp ,
+    return {
+        user, setUser, loading, error, handleLogin, handleRegister, handleLogout, handleForgetPassword, handleResetPassword, handleVerifyEmail, handleResendOtp,
         handleSetPassword
     }
 }

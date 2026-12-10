@@ -8,14 +8,16 @@ export const AuthProvider = ({ children }) => {
 
     const [user, setUser] = useState(null)
     const [loading, setLoading] = useState(true)
+    const [error, setError] = useState(null)
 
     useEffect(() => {
         const getAndSetUser = async () => {
             try {
                 const response = await getMe();
                 setUser(response?.user ?? null);
-            } catch {
+            } catch(err) {
                 setUser(null);
+                setError(err)
             } finally {
                 setLoading(false);
             }
@@ -24,7 +26,7 @@ export const AuthProvider = ({ children }) => {
     },[])
 
     return (
-        <AuthContext.Provider value={{ user, setUser, loading, setLoading }}>
+        <AuthContext.Provider value={{ user, setUser, loading, error }}>
             {children}
         </AuthContext.Provider>
     )

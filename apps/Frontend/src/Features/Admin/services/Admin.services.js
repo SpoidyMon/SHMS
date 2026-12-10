@@ -1,11 +1,11 @@
-import { apiAdmin } from "../config/admin.config"
+import {api} from "../../../lib/axios"
 
 export async function createStaff({ username, email, mobileNo, role }) {
     try {
-        const response = await apiAdmin.post("/create-staff", { username, email, mobileNo, role })
+        const response = await api.post("/api/admin/create-staff", { username, email, mobileNo, role })
         return response.data
     } catch (error) {
-        console.log("Error in apiAdmin createStaff " + error)
+        console.log("Error in api createStaff " + error)
         throw error
     }
 
@@ -13,45 +13,41 @@ export async function createStaff({ username, email, mobileNo, role }) {
 
 export async function listallstaff() {
     try {
-        const response = await apiAdmin.get("/staff")
+        const response = await api.get("/api/admin/staff")
         return response.data
     } catch (error) {
-        console.log("Error in apiAdmin List all staff " + error)
+        console.log("Error in api List all staff " + error)
         throw error
     }
 }
 
 export async function deactivateUser({ email, id }) {
     try {
-        const response = await apiAdmin.patch("/deactivate-staff", { email, id })
+        const response = await api.patch(`/api/admin/deactivate-staff`, { email, id })
         return response.data
     } catch (error) {
-        console.log("Error in apiAdmin Deactivate user" + error)
+        console.log("Error in api Deactivate user" + error)
         throw error
     }
 }
 
 export async function deleteStaff({ email, id }) {
     try {
-        const response = await apiAdmin.delete("/delete-staff", { email, id })
+        const response = await api.delete(`/api/admin/delete-staff`, {data :{ email, id }})
         return response.data
     } catch (error) {
-        console.log("Error in apiAdmin Delete staff " + error)
+        console.log("Error in api Delete staff " + error)
         throw error
     }
 }
 
 //not addes yet
-export async function updateStaff({ id, username, email, mobileNo, role }) {
+export async function updateStaff({ id, ...updateData }) {
     try {
-        const payload = Object.fromEntries(
-            Object.entries({ id, username, email, mobileNo, role })
-                .filter(([key, value]) => value !== undefined)
-        )
-        const response = await apiAdmin.patch("/update-staff", { payload })
+        const response = await api.patch(`/api/admin/update-staff/${id}`, updateData)
         return response.data
     } catch (error) {
-        console.log("Error in apiAdmin update staff " + error)
+        console.log("Error in api update staff " + error)
         throw error
     }
 }
