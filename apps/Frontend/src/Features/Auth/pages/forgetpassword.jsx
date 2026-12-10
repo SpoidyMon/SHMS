@@ -26,7 +26,7 @@ const Forgetpassword = () => {
             if (response) {
                 setMessage({ text: "OTP sent successfully to your email!", type: "success" });
                 setTimeout(() => {
-                    navigate("/reset-password", { state: { email } });
+                    navigate("/change-password", { state: { email } });
                 }, 1000);
             }
         } catch (error) {

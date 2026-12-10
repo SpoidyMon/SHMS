@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import useAuth from '../hooks/useAuth';
-import roleRedirect from '../../routesMap';
+import useAuth from '../../../features/Auth/hooks/useAuth';
+import roleRedirect from '../../../app/routesMap';
 
 const Login = () => {
   const navigate = useNavigate();
