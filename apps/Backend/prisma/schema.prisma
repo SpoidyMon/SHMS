@@ -31,6 +31,13 @@ model user {
   deletedAt     DateTime?
   otps          otp[]
   auditlogs     Auditlog[]
+
+  //hotel
+  hotelId     Int? //null for admin set for staff
+  hotel       Hotel?  @relation("HotelStaff", fields: [hotelId], references: [id])
+  ownedHotels Hotel[] @relation("HotelOwner")
+
+  @@index([hotelId])
 }
 
 model otp {
@@ -61,23 +68,35 @@ enum UserStatus {
 
 model Category {
   id           Int        @id @default(autoincrement())
-  name         String     @unique
+  name         String
   displayOrder Int //admin can control the order items customer can see
   isActive     Boolean    @default(true) // to mark unavaibale as for temporeary/permanent
   menuItems    MenuItem[]
+  hotel        Hotel      @relation(fields: [hotelId], references: [id])
+  hotelId      Int
+
+  @@unique([hotelId, name])
+  @@unique([id, hotelId])
+  @@index([hotelId])
 }
 
 model MenuItem {
   id          Int       @id @default(autoincrement())
-  name        String    @unique
+  name        String
   description String
   price       Int
   image       String
-  category    Category  @relation(fields: [categoryId], references: [id])
+  category    Category  @relation(fields: [categoryId, hotelId], references: [id, hotelId])
   isVeg       VegNonveg
   isDeleted   Boolean   @default(false)
   isAvailable Boolean   @default(true) //controlled by chef 
   categoryId  Int
+  hotel       Hotel     @relation(fields: [hotelId], references: [id])
+  hotelId     Int
+
+  @@unique([hotelId, name])
+  @@index([hotelId])
+  @@index([categoryId])
 }
 
 enum VegNonveg {
@@ -102,13 +121,18 @@ enum TableStatus {
 
 model Table {
   id        String      @id @default(cuid())
-  number    Int         @unique
-  capacity   Int //in seats
+  number    Int
+  capacity  Int //in seats
   status    TableStatus @default(AVAILABLE)
   qrToken   String      @unique
   isActive  Boolean     @default(true)
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt()
+  hotel     Hotel       @relation(fields: [hotelId], references: [id])
+  hotelId   Int
+
+  @@unique([hotelId, number])
+  @@index([hotelId])
 }
 
 //logs 
@@ -123,9 +147,32 @@ model Auditlog {
   ip         String?
   createdAt  DateTime @default(now())
 
-  actor user? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actor   user?  @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  hotel   Hotel? @relation(fields: [hotelId], references: [id])
+  hotelId Int?
 
   @@index([actorId])
   @@index([entityType, entityId])
   @@index([createdAt])
+  @@index([hotelId, createdAt])
 }
+
+//hotel model 
+model Hotel {
+  id        Int      @id @default(autoincrement())
+  name      String
+  ownerId   Int
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  owner      user       @relation("HotelOwner", fields: [ownerId], references: [id])
+  staff      user[]     @relation("HotelStaff")
+  categories Category[]
+  menuItems  MenuItem[]
+  tables     Table[]
+  auditlogs  Auditlog[]
+
+  @@index([ownerId])
+}
+
+// Add hotelId to Category,MenuItem,Table and AuditLogand late to Order,Payment and Expense

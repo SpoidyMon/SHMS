@@ -36,7 +36,7 @@ import ManagerAuditPage from "../features/Manager/pages/AuditPage"
 import ManagerSettingsPage from "../features/Manager/pages/settings"
 
 //supervisor pages
-import SupervisorDashboard from "../Feature/Supervisor/pages/SupervisorDashboard"
+import SupervisorDashboard from "../features/Supervisor/pages/SupervisorDashboard"
 import SupervisorStaffPage from "../features/Supervisor/pages/StaffPage"
 import SupervisorMenuPage from "../features/Supervisor/pages/MenuPage"
 import SupervisorTablesPage from "../features/Supervisor/pages/TablesPage"
@@ -44,13 +44,13 @@ import SupervisorAuditPage from "../features/Supervisor/pages/AuditPage"
 import SupervisorSettingsPage from "../features/Supervisor/pages/settings"
 
 //chef pages
-import ChefDashboard from "../Feature/Chef/pages/ChefDashboard"
+import ChefDashboard from "../features/Chef/pages/ChefDashboard"
 import ChefTablesPage from "../features/Chef/pages/TablesPage"
 import ChefMenuPage from "../features/Chef/pages/MenuPage"
 import ChefSettingsPage from "../features/Chef/pages/settings"
 
 //waiter pages
-import WaiterDashboard from "../Feature/Waiter/pages/WaiterDashboard"
+import WaiterDashboard from "../features/Waiter/pages/WaiterDashboard"
 import WaiterTablesPage from "../features/Waiter/pages/TablesPage"
 import WaiterMenuPage from "../features/Waiter/pages/MenuPage"
 import WaiterSettingsPage from "../features/Waiter/pages/settings"
