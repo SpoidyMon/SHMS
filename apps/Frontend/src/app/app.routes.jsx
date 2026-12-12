@@ -1,26 +1,60 @@
 import { createBrowserRouter } from "react-router"
+import { Navigate } from "react-router"
+//auth pages 
 import Login from "../Features/Auth/pages/login"
 import Register from "../Features/Auth/pages/register"
 import Protected from "../Features/Auth/components/Protected"
-import Forgetpassword from "../Features/Auth/pages/forgetpassword"
+import Forgetpassword from "../features/Auth/pages/forgetpassword"
 import VerifyEmail from "../Features/Auth/pages/verifyEmail"
 import NewPdOtp from "../Features/Auth/pages/newPdOtp"
 import Home from "../Features/Dashboard/components/home"
 import Unauthorized from "../Features/Auth/pages/unauthorized"
-import AdminDashboard from "../Features/Admin/pages/adminDashboard"
-import ManagerDashboard from "../Features/Manager/pages/dashboard"
-import SupervisorDashboard from "../Features/Supervisor/pages/supervisorDashboard"
-import ChefDashboard from "../Features/Chef/pages/chefDashboard"
-import WaiterDashboard from "../Features/Waiter/pages/waiterDashboard"
 import SetPassword from "../Features/Auth/pages/setPassword"
 
-import { Navigate } from "react-router"
-import DashboardLayout from "../Features/Dashboard/components/DashboardLayout"
-import StaffPage from "../Features/Admin/pages/StaffPage"
-import MenuPage from "../Features/Admin/pages/MenuPage"
-import TablesPage from "../Features/Admin/pages/TablesPage"
-import AuditPage from "../Features/Admin/pages/AuditPage"
-import SettingsPage from "../Features/Admin/pages/settings"
+
+// import SupervisorDashboard from "../Features/Supervisor/pages/supervisorDashboard"
+// import ChefDashboard from "../Features/Chef/pages/chefDashboard"
+// import WaiterDashboard from "../Features/Waiter/pages/waiterDashboard"
+
+//components
+import DashboardLayout from "../features/Dashboard/components/DashboardLayout"
+
+//admin pages
+import AdminDashboard from "../features/Admin/pages/AdminDashboard"
+import StaffPage from "../features/Admin/pages/StaffPage"
+import MenuPage from "../features/Admin/pages/MenuPage"
+import TablesPage from "../features/Admin/pages/TablesPage"
+import AuditPage from "../features/Admin/pages/AuditPage"
+import SettingsPage from "../features/Admin/pages/settings"
+
+//manager pages 
+import ManagerDashboard from "../features/Manager/pages/ManagerDashboard"
+import ManagerStaffPage from "../features/Manager/pages/StaffPage"
+import ManagerMenuPage from "../features/Manager/pages/MenuPage"
+import ManagerTablesPage from "../features/Manager/pages/TablesPage"
+import ManagerAuditPage from "../features/Manager/pages/AuditPage"
+import ManagerSettingsPage from "../features/Manager/pages/settings"
+
+//supervisor pages
+import SupervisorDashboard from "../Feature/Supervisor/pages/SupervisorDashboard"
+import SupervisorStaffPage from "../features/Supervisor/pages/StaffPage"
+import SupervisorMenuPage from "../features/Supervisor/pages/MenuPage"
+import SupervisorTablesPage from "../features/Supervisor/pages/TablesPage"
+import SupervisorAuditPage from "../features/Supervisor/pages/AuditPage"
+import SupervisorSettingsPage from "../features/Supervisor/pages/settings"
+
+//chef pages
+import ChefDashboard from "../Feature/Chef/pages/ChefDashboard"
+import ChefTablesPage from "../features/Chef/pages/TablesPage"
+import ChefMenuPage from "../features/Chef/pages/MenuPage"
+import ChefSettingsPage from "../features/Chef/pages/settings"
+
+//waiter pages
+import WaiterDashboard from "../Feature/Waiter/pages/WaiterDashboard"
+import WaiterTablesPage from "../features/Waiter/pages/TablesPage"
+import WaiterMenuPage from "../features/Waiter/pages/MenuPage"
+import WaiterSettingsPage from "../features/Waiter/pages/settings"
+
 
 export const router = createBrowserRouter([
 
@@ -53,6 +87,8 @@ export const router = createBrowserRouter([
         path: "/set-password",
         element: <SetPassword />
     },
+
+    //Admin Routes 
     {
         element: <Protected roles={["ADMIN"]} />,
         children: [
@@ -71,21 +107,80 @@ export const router = createBrowserRouter([
             },
         ],
     },
+    //Manager Routes
     {
-        path: "/manager/dashboard",
-        element: <Protected roles={["MANAGER", "ADMIN"]}><ManagerDashboard /></Protected>
+        element: <Protected roles={["MANAGER"]} />,
+        children: [
+            {
+                path: "/manager",
+                element: <DashboardLayout />,
+                children: [
+                    { index: true, element: <Navigate to="dashboard" replace /> },
+                    { path: "dashboard", element: <ManagerDashboard /> },
+                    { path: "staff", element: <ManagerStaffPage /> },
+                    { path: "menu", element: <ManagerMenuPage /> },
+                    { path: "tables", element: <ManagerTablesPage /> },
+                    { path: "audit", element: <ManagerAuditPage /> },
+                    { path: "settings", element: <ManagerSettingsPage /> },
+                ],
+            },
+        ],
     },
+
+    //Supervisor Routes
     {
-        path: "/supervisor/dashboard",
-        element: <Protected roles={["SUPERVISOR", "ADMIN"]}><SupervisorDashboard /></Protected>
+        element: <Protected roles={["SUPERVISOR"]} />,
+        children: [
+            {
+                path: "/supervisor",
+                element: <DashboardLayout />,
+                children: [
+                    { index: true, element: <Navigate to="dashboard" replace /> },
+                    { path: "dashboard", element: <SupervisorDashboard /> },
+                    { path: "staff", element: <SupervisorStaffPage /> },
+                    { path: "menu", element: <SupervisorMenuPage /> },
+                    { path: "tables", element: <SupervisorTablesPage /> },
+                    { path: "audit", element: <SupervisorAuditPage /> },
+                    { path: "settings", element: <SupervisorSettingsPage /> },
+                ],
+            },
+        ],
     },
+
+    //Chef Routes
     {
-        path: "/chef/dashboard",
-        element: <Protected roles={["CHEF", "ADMIN"]}><ChefDashboard /></Protected>
+        element: <Protected roles={["CHEF"]} />,
+        children: [
+            {
+                path: "/chef",
+                element: <DashboardLayout />,
+                children: [
+                    { index: true, element: <Navigate to="dashboard" replace /> },
+                    { path: "dashboard", element: <ChefDashboard /> },
+                    { path: "tables", element: <ChefTablesPage /> },
+                    { path: "menu", element: <ChefMenuPage /> },
+                    { path: "settings", element: <ChefSettingsPage /> },
+                ],
+            },
+        ],
     },
+
+    //Waiter Routes
     {
-        path: "/waiter/dashboard",
-        element: <Protected roles={["WAITER", "ADMIN"]}><WaiterDashboard /></Protected>
+        element: <Protected roles={["WAITER"]} />,
+        children: [
+            {
+                path: "/waiter",
+                element: <DashboardLayout />,
+                children: [
+                    { index: true, element: <Navigate to="dashboard" replace /> },
+                    { path: "dashboard", element: <WaiterDashboard /> },
+                    { path: "tables", element: <WaiterTablesPage /> },
+                    { path: "menu", element: <WaiterMenuPage /> },
+                    { path: "settings", element: <WaiterSettingsPage /> },
+                ],
+            },
+        ],
     },
     {
         path: "/",

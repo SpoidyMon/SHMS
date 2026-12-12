@@ -2,7 +2,7 @@
 
 const SupervisorDashboard = () => {
     return (
-        <div>
+        <div className="rounded-xl bg-white p-6">
             Supervisor Dashboard
         </div>
     )

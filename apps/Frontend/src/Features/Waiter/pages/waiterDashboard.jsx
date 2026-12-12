@@ -2,7 +2,7 @@
 
 const WaiterDashboard = () => {
     return (
-        <div>
+        <div className="rounded-xl bg-white p-6">
             Waiter Dashboard
         </div>
     )

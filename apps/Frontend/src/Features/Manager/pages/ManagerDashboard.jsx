@@ -2,7 +2,7 @@
 
 const ManagerDashboard = () => {
     return (
-        <div>
+        <div className="rounded-xl bg-white p-4">
             Manager Dashboard
         </div>
     )

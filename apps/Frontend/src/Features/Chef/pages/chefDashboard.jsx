@@ -1,7 +1,7 @@
 
 const ChefDashboard = () => {
     return (
-        <div>
+        <div className="rounded-xl bg-white p-6">
             Chef Dashboard
         </div>
     )
