@@ -1,5 +1,5 @@
 import { useContext } from 'react'
-import { AuthContext } from '../auth.context'
+import { AuthContext } from '@/Features/Auth/auth.context'
 import { login, logout, register, verifyEmail, resendOtp, forgotPassword, resetPassword, setPassword } from '../Services/Auth.services'
 import { queryClient } from "../../../lib/queryClinet"
 

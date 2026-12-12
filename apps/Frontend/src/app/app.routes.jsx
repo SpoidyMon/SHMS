@@ -14,6 +14,14 @@ import ChefDashboard from "../Features/Chef/pages/chefDashboard"
 import WaiterDashboard from "../Features/Waiter/pages/waiterDashboard"
 import SetPassword from "../Features/Auth/pages/setPassword"
 
+import { Navigate } from "react-router"
+import DashboardLayout from "../Features/Dashboard/components/DashboardLayout"
+import StaffPage from "../Features/Admin/pages/StaffPage"
+import MenuPage from "../Features/Admin/pages/MenuPage"
+import TablesPage from "../Features/Admin/pages/TablesPage"
+import AuditPage from "../Features/Admin/pages/AuditPage"
+import SettingsPage from "../Features/Admin/pages/settings"
+
 export const router = createBrowserRouter([
 
     //Public Routes
@@ -42,12 +50,26 @@ export const router = createBrowserRouter([
         element: <Unauthorized />
     },
     {
-        path:"/set-password",
-        element:<SetPassword/>
+        path: "/set-password",
+        element: <SetPassword />
     },
     {
-        path: "/admin/dashboard",
-        element: <Protected roles={["ADMIN"]}><AdminDashboard /></Protected>
+        element: <Protected roles={["ADMIN"]} />,
+        children: [
+            {
+                path: "/admin",
+                element: <DashboardLayout />,
+                children: [
+                    { index: true, element: <Navigate to="dashboard" replace /> },
+                    { path: "dashboard", element: <AdminDashboard /> },
+                    { path: "staff", element: <StaffPage /> },
+                    { path: "menu", element: <MenuPage /> },
+                    { path: "tables", element: <TablesPage /> },
+                    { path: "audit", element: <AuditPage /> },
+                    { path: "settings", element: <SettingsPage /> },
+                ],
+            },
+        ],
     },
     {
         path: "/manager/dashboard",
