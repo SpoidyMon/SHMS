@@ -25,6 +25,10 @@ const sanitizer = (user) => {
         email: user.email,
         mobileNo: user.mobileNo,
         role: user.role,
+        hotelId: user.hotelId ?? null,
+        ...(user.role === "ADMIN" && Array.isArray(user.ownedHotels)
+            ? { hotels: user.ownedHotels }
+            : {}),
         verified: user.verified,
         createdAt: user.createdAt
     };
@@ -124,7 +128,19 @@ const loginController = async (req, res) => {
         }
 
         const registeredUser = await Prisma.user.findUnique({
-            where: { email: normalizedEmail }
+            where: { email: normalizedEmail },
+            include: {
+                ownedHotels: {
+                    select: {
+                        id: true,
+                        name: true,
+                        isActive: true
+                    },
+                    orderBy: {
+                        createdAt: "desc"
+                    }
+                }
+            }
         });
 
         if (!registeredUser) {
@@ -223,6 +239,18 @@ const getMeController = async (req, res) => {
         const user = await Prisma.user.findUnique({
             where: {
                 id: req.user.id
+            },
+            include: {
+                ownedHotels: {
+                    select: {
+                        id: true,
+                        name: true,
+                        isActive: true
+                    },
+                    orderBy: {
+                        createdAt: "desc"
+                    }
+                }
             }
         });
 
@@ -315,6 +343,18 @@ const verifyEmailController = async (req, res) => {
             data: {
                 verified: true,
                 status: 'ACTIVE'
+            },
+            include: {
+                ownedHotels: {
+                    select: {
+                        id: true,
+                        name: true,
+                        isActive: true
+                    },
+                    orderBy: {
+                        createdAt: "desc"
+                    }
+                }
             }
         });
 

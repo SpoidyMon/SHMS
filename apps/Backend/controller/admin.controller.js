@@ -28,7 +28,7 @@ const sanitizer = (user) => {
 };
 
 
-const getOwnerId = (req) => parsePositiveInt(req.user?.id ?? req.body?.ownerId ?? req.query?.ownerId);
+const getOwnerId = (req) => parsePositiveInt(req.user?.id);
 
 const hotelSanitizer = (hotel) => {
     if (!hotel) return null;
@@ -179,7 +179,7 @@ const getAllOwnedHotels = async (req, res) => {
 
 const getHotelInfo = async (req, res) => {
     try {
-        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
+        const parsedHotelId = req.hotelId ?? parsePositiveInt(req.params?.hotelId);
         if (!parsedHotelId) {
             return res.status(400).json({
                 success: false,
@@ -187,31 +187,8 @@ const getHotelInfo = async (req, res) => {
             });
         }
 
-        let where = { id: parsedHotelId };
-        if (req.user) {
-            if (req.user.role === "ADMIN") {
-                where.ownerId = req.user.id;
-            } else if (req.user.hotelId === parsedHotelId) {
-                where.isActive = true;
-            } else {
-                return res.status(403).json({
-                    success: false,
-                    message: "You do not have access to this hotel"
-                });
-            }
-        } else {
-            const ownerId = getOwnerId(req);
-            if (!ownerId) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Provide a valid owner ID"
-                });
-            }
-            where.ownerId = ownerId;
-        }
-
-        const searchedHotel = await Prisma.hotel.findFirst({
-            where,
+        const searchedHotel = await Prisma.hotel.findUnique({
+            where: { id: parsedHotelId },
             select: {
                 id: true,
                 name: true,
@@ -260,7 +237,7 @@ const updateHotelInfo = async (req, res) => {
             });
         }
 
-        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
+        const parsedHotelId = req.hotelId ?? parsePositiveInt(req.params?.hotelId);
         if (!parsedHotelId) {
             return res.status(400).json({
                 success: false,
@@ -299,7 +276,7 @@ const updateHotelInfo = async (req, res) => {
             });
         }
 
-        const existingHotel = await findOwnedHotel(parsedHotelId, ownerId);
+        const existingHotel = req.hotel ?? await findOwnedHotel(parsedHotelId, ownerId);
         if (!existingHotel) {
             return res.status(404).json({
                 success: false,
@@ -375,7 +352,7 @@ const updateHotelInfo = async (req, res) => {
 
 const listHotelStaff = async (req, res) => {
     try {
-        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
+        const parsedHotelId = req.hotelId ?? parsePositiveInt(req.params?.hotelId);
         const ownerId = getOwnerId(req);
         if (!parsedHotelId || !ownerId) {
             return res.status(400).json({
@@ -384,7 +361,7 @@ const listHotelStaff = async (req, res) => {
             });
         }
 
-        const hotelExist = await findOwnedHotel(parsedHotelId, ownerId);
+        const hotelExist = req.hotel ?? await findOwnedHotel(parsedHotelId, ownerId);
         if (!hotelExist) {
             return res.status(404).json({
                 success: false,
@@ -435,7 +412,7 @@ const listHotelStaff = async (req, res) => {
 const createHotelStaff = async (req, res) => {
     try {
         const ownerId = getOwnerId(req);
-        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
+        const parsedHotelId = req.hotelId ?? parsePositiveInt(req.params?.hotelId);
         if (!parsedHotelId || !ownerId) {
             return res.status(400).json({
                 success: false,
@@ -443,7 +420,7 @@ const createHotelStaff = async (req, res) => {
             });
         }
 
-        const hotelExist = await findOwnedHotel(parsedHotelId, ownerId);
+        const hotelExist = req.hotel ?? await findOwnedHotel(parsedHotelId, ownerId);
         if (!hotelExist) {
             return res.status(404).json({
                 success: false,
@@ -555,7 +532,7 @@ const createHotelStaff = async (req, res) => {
 const updateHotelStaff = async (req, res) => {
     try {
         const ownerId = getOwnerId(req);
-        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
+        const parsedHotelId = req.hotelId ?? parsePositiveInt(req.params?.hotelId);
         const parsedStaffId = parsePositiveInt(req.params?.staffId);
 
         if (!ownerId || !parsedHotelId || !parsedStaffId) {
@@ -565,7 +542,7 @@ const updateHotelStaff = async (req, res) => {
             });
         }
 
-        const hotelExist = await findOwnedHotel(parsedHotelId, ownerId);
+        const hotelExist = req.hotel ?? await findOwnedHotel(parsedHotelId, ownerId);
         if (!hotelExist) {
             return res.status(404).json({
                 success: false,
@@ -727,7 +704,7 @@ const updateHotelStaff = async (req, res) => {
 const deactivateHotelStaff = async (req, res) => {
     try {
         const ownerId = getOwnerId(req);
-        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
+        const parsedHotelId = req.hotelId ?? parsePositiveInt(req.params?.hotelId);
         const parsedStaffId = parsePositiveInt(req.params?.staffId);
 
         if (!ownerId || !parsedHotelId || !parsedStaffId) {
@@ -737,7 +714,7 @@ const deactivateHotelStaff = async (req, res) => {
             });
         }
 
-        const hotelExist = await findOwnedHotel(parsedHotelId, ownerId);
+        const hotelExist = req.hotel ?? await findOwnedHotel(parsedHotelId, ownerId);
         if (!hotelExist) {
             return res.status(404).json({
                 success: false,
@@ -819,7 +796,7 @@ const deactivateHotelStaff = async (req, res) => {
 const deleteHotelStaff = async (req, res) => {
     try {
         const ownerId = getOwnerId(req);
-        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
+        const parsedHotelId = req.hotelId ?? parsePositiveInt(req.params?.hotelId);
         const parsedStaffId = parsePositiveInt(req.params?.staffId);
 
         if (!ownerId || !parsedHotelId || !parsedStaffId) {
@@ -829,7 +806,7 @@ const deleteHotelStaff = async (req, res) => {
             });
         }
 
-        const hotelExist = await findOwnedHotel(parsedHotelId, ownerId);
+        const hotelExist = req.hotel ?? await findOwnedHotel(parsedHotelId, ownerId);
         if (!hotelExist) {
             return res.status(404).json({
                 success: false,
@@ -910,7 +887,7 @@ const deleteHotelStaff = async (req, res) => {
 const getHotelAuditLogs = async (req, res) => {
     try {
         const ownerId = getOwnerId(req);
-        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
+        const parsedHotelId = req.hotelId ?? parsePositiveInt(req.params?.hotelId);
 
         if (!ownerId || !parsedHotelId) {
             return res.status(400).json({
@@ -919,7 +896,7 @@ const getHotelAuditLogs = async (req, res) => {
             });
         }
 
-        const hotelExist = await findOwnedHotel(parsedHotelId, ownerId);
+        const hotelExist = req.hotel ?? await findOwnedHotel(parsedHotelId, ownerId);
         if (!hotelExist) {
             return res.status(404).json({
                 success: false,
