@@ -106,7 +106,6 @@ enum VegNonveg {
   NONVEG
 }
 
-
 //not 
 enum MenuGroups {
   Starters
@@ -176,6 +175,7 @@ model Hotel {
   tables     Table[]
   auditlogs  Auditlog[]
 
+  @@unique([ownerId, name])
   @@index([ownerId])
 }
 

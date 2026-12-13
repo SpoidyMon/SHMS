@@ -32,6 +32,7 @@ const reqAuth = async (req, res, next) => {
                 isActive: true,
                 deletedAt: true,
                 tokenVersion: true,
+                hotelId: true,
             }
         });
 

@@ -28,190 +28,265 @@ const sanitizer = (user) => {
 };
 
 
+const getOwnerId = (req) => parsePositiveInt(req.user?.id ?? req.body?.ownerId ?? req.query?.ownerId);
+
+const hotelSanitizer = (hotel) => {
+    if (!hotel) return null;
+    return {
+        id: hotel.id,
+        name: hotel.name,
+        ownerId: hotel.ownerId,
+        isActive: hotel.isActive,
+        createdAt: hotel.createdAt,
+        ...(hotel._count ? { counts: hotel._count } : {})
+    };
+};
+
+const hotelStaffSanitizer = (user) => {
+    if (!user) return null;
+    return {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        mobileNo: user.mobileNo,
+        role: user.role,
+        status: user.status,
+        isActive: user.isActive,
+        verified: user.verified,
+        hotelId: user.hotelId ?? null,
+        createdAt: user.createdAt
+    };
+};
+
+const findOwnedHotel = async (hotelId, ownerId) => {
+    return Prisma.hotel.findFirst({
+        where: {
+            id: hotelId,
+            ownerId
+        }
+    });
+};
+
 //hotel actions 
 const createHotel = async (req, res) => {
     try {
-        const parsedId = parsePositiveInt(req.body)
-        const { name } = req.body
-        if (!name || !parsedId) {
-            return res.status(404).json({
-                success: false,
-                message: 'Provide a valid name and ID for to create a new Hotel'
-            })
-        }
-        const hotelname = typeof name === "string" ? name.trim().toLowerCase() : "";
+         const ownerId = getOwnerId(req);
+        const { name } = req.body ?? {};
+        const trimmedName = typeof name === "string" ? name.trim() : "";
 
-        const hotelExist = await Prisma.hotel.findUnique({
+        if (!trimmedName || !ownerId) {
+            return res.status(400).json({
+                success: false,
+                message: "Provide a valid hotel name and owner ID to create a new hotel"
+            });
+        }
+
+        const hotelExist = await Prisma.hotel.findFirst({
             where: {
-                hotelname,
-                ownerId: id
+                ownerId,
+                name: {
+                    equals: trimmedName,
+                    mode: "insensitive"
+                }
             }
-        })
+        });
         if (hotelExist) {
-            return res.status(404).json({
+            return res.status(409).json({
                 success: false,
                 message: "Hotel with this name is already owned by you"
-            })
-        }
-        const newHotel = await Prisma.hotel.create({
-            data: {
-                hotelname,
-                ownerId: id
-            }
-        })
-        if (!newHotel) {
-            return res.status(404).json({
-                success: false,
-                message: "Failed while creating a new Hotel"
-            })
+            });
         }
 
-        return res.status(200).json({
+        const newHotel = await Prisma.hotel.create({
+            data: {
+                name: trimmedName,
+                ownerId
+            }
+        });
+
+        await logAudit({
+            req,
+            action: "HOTEL_CREATED",
+            entityType: "Hotel",
+            entityId: String(newHotel.id),
+            hotelId: newHotel.id,
+            metadata: { hotelId: newHotel.id, name: newHotel.name, ownerId }
+        });
+
+        return res.status(201).json({
             success: true,
-            message: "New Hotel is registered under your ID"
-        })
-    } catch (error) {
-        console.log("Error in creating a new Hotel")
-        return res.status(200).json({
-            success: false,
-            message: "Failed in registering New Hotel",
+            message: "New hotel is registered under your ID",
             hotel: hotelSanitizer(newHotel)
-        })
+        });
+    } catch (error) {
+        console.error("Error in createHotel:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed in registering new hotel"
+        });
     }
-}
+};
 
 const getAllOwnedHotels = async (req, res) => {
     try {
-        const parsedId = parsePositiveInt(req.body);
+        const ownerId = getOwnerId(req);
 
-        if (!parsedId) {
+        if (!ownerId) {
             return res.status(400).json({
                 success: false,
-                message: "Valid ID are required"
-            })
+                message: "Valid owner ID is required"
+            });
         }
+
         const ownedHotels = await Prisma.hotel.findMany({
             where: {
-                ownerId: parsedId,
+                ownerId
             },
             select: {
+                id: true,
                 name: true,
+                ownerId: true,
                 isActive: true,
                 createdAt: true,
-                staff: true,
-                categories: true,
-                menuItems: true,
-                tables: true,
-                auditlogs: true,
+                _count: {
+                    select: {
+                        staff: { where: { deletedAt: null } },
+                        categories: true,
+                        menuItems: { where: { isDeleted: false } },
+                        tables: true
+                    }
+                }
             },
             orderBy: {
-                createdAt: 'desc'
+                createdAt: "desc"
             }
+        });
 
-        })
-        if (!ownedHotels) {
-            return res.status(404).json({
-                success: false,
-                message: "Failed in getting all owned Hotels"
-            })
-        }
-
-        return res.json(200).json({
-            message: "Listed all Owned Hotels",
+        return res.status(200).json({
             success: true,
-            NoofHotels: ownedHotels.length,
-            hotels: ownedHotels
-        })
-
+            message: "Listed all owned hotels",
+            count: ownedHotels.length,
+            hotels: ownedHotels.map(hotelSanitizer)
+        });
     } catch (error) {
-        console.log("Error occured in getting all hotels")
-        return res.status(404).json({
+        console.error("Error in getAllOwnedHotels:", error);
+        return res.status(500).json({
             success: false,
             message: "Failed in getting all owned hotels"
-        })
+        });
     }
-}
-
+};
 
 const getHotelInfo = async (req, res) => {
     try {
-        const parsedId = parsePositiveInt(req.body)
-        const parsedHotelId = parsePositiveInt(req.params)
+        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
         if (!parsedHotelId) {
-            return res.status(404).json({
+            return res.status(400).json({
                 success: false,
                 message: "Provide a valid hotelId"
-            })
+            });
         }
+
+        let where = { id: parsedHotelId };
+        if (req.user) {
+            if (req.user.role === "ADMIN") {
+                where.ownerId = req.user.id;
+            } else if (req.user.hotelId === parsedHotelId) {
+                where.isActive = true;
+            } else {
+                return res.status(403).json({
+                    success: false,
+                    message: "You do not have access to this hotel"
+                });
+            }
+        } else {
+            const ownerId = getOwnerId(req);
+            if (!ownerId) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Provide a valid owner ID"
+                });
+            }
+            where.ownerId = ownerId;
+        }
+
         const searchedHotel = await Prisma.hotel.findFirst({
-            where: {
-                id: parsedHotelId,
-                ownerId: parsedId
-            },
+            where,
             select: {
+                id: true,
                 name: true,
+                ownerId: true,
                 isActive: true,
                 createdAt: true,
+                _count: {
+                    select: {
+                        staff: { where: { deletedAt: null } },
+                        categories: true,
+                        menuItems: { where: { isDeleted: false } },
+                        tables: true
+                    }
+                }
             }
-        })
+        });
+
         if (!searchedHotel) {
             return res.status(404).json({
                 success: false,
                 message: "Unable to find the required hotel"
-            })
+            });
         }
+
         return res.status(200).json({
             success: true,
-            message: "Got Hotel Info Successfully",
-            hotel:
-        })
-
-
+            message: "Got hotel info successfully",
+            hotel: hotelSanitizer(searchedHotel)
+        });
     } catch (error) {
-        console.log("Error in getting hotel Info ")
-        return res.status(404).json({
+        console.error("Error in getHotelInfo:", error);
+        return res.status(500).json({
             success: false,
-            message: "Error in getting the Info of Hotel"
-        })
+            message: "Error in getting the info of hotel"
+        });
     }
-}
+};
 
 const updateHotelInfo = async (req, res) => {
     try {
-        const id = req.params?.id ?? req.body?.id ?? req.query?.id;
-        const parsedId = parsePositiveInt(id);
-        if (!parsedId) {
+        const ownerId = getOwnerId(req);
+        if (!ownerId) {
             return res.status(400).json({
                 success: false,
-                message: "A valid Owner ID is required"
+                message: "A valid owner ID is required"
             });
         }
-        const parsedHotelId = parsePositiveInt(req.params)
+
+        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
         if (!parsedHotelId) {
             return res.status(400).json({
                 success: false,
-                message: "A valid Owner HotelID is required"
+                message: "A valid hotelId is required"
             });
         }
 
-        const { newName, isActive, } = req.body ?? {};
+        const { name, newName, isActive } = req.body ?? {};
+        const rawName = name !== undefined ? name : newName;
         const dataToUpdate = {};
 
-        if (newName !== undefined) {
-            if (typeof newName !== "string" || !newName.trim()) {
+        if (rawName !== undefined) {
+            if (typeof rawName !== "string" || !rawName.trim()) {
                 return res.status(400).json({
                     success: false,
-                    message: "Hotel new name must be a non-empty string"
+                    message: "Hotel name must be a non-empty string"
                 });
             }
-            dataToUpdate.newName = newName.trim();
+            dataToUpdate.name = rawName.trim();
         }
 
         if (isActive !== undefined) {
-            if (typeof role !== "boolean") {
+            if (typeof isActive !== "boolean") {
                 return res.status(400).json({
                     success: false,
-                    message: "isActive field is not correctly provided"
+                    message: "isActive must be a boolean"
                 });
             }
             dataToUpdate.isActive = isActive;
@@ -224,23 +299,36 @@ const updateHotelInfo = async (req, res) => {
             });
         }
 
-        const existingHotel = await Prisma.hotel.findFirst({
-            where: {
-                id: parsedHotelId,
-                ownerId: parsedId
-            }
-        });
+        const existingHotel = await findOwnedHotel(parsedHotelId, ownerId);
         if (!existingHotel) {
             return res.status(404).json({
                 success: false,
-                message: "Such Hotel does not exist in DB"
+                message: "Hotel does not exist"
             });
+        }
+
+        if (dataToUpdate.name) {
+            const duplicateHotel = await Prisma.hotel.findFirst({
+                where: {
+                    ownerId,
+                    id: { not: parsedHotelId },
+                    name: {
+                        equals: dataToUpdate.name,
+                        mode: "insensitive"
+                    }
+                }
+            });
+            if (duplicateHotel) {
+                return res.status(409).json({
+                    success: false,
+                    message: "You already own another hotel with this name"
+                });
+            }
         }
 
         const updatedHotel = await Prisma.hotel.update({
             where: {
-                id: parsedHotelId,
-                ownerId: parsedId,
+                id: parsedHotelId
             },
             data: dataToUpdate
         });
@@ -256,30 +344,643 @@ const updateHotelInfo = async (req, res) => {
         }
 
         if (Object.keys(changes).length > 0) {
+            const action =
+                changes.isActive && Object.keys(changes).length === 1
+                    ? (updatedHotel.isActive ? "HOTEL_ACTIVATED" : "HOTEL_DEACTIVATED")
+                    : "HOTEL_UPDATED";
+
             await logAudit({
                 req,
-                action: "HOTEL_UPDATED",
+                action,
                 entityType: "Hotel",
                 entityId: String(updatedHotel.id),
-                metadata: { changes }
+                hotelId: updatedHotel.id,
+                metadata: { hotelId: updatedHotel.id, changes }
             });
         }
 
         return res.status(200).json({
             success: true,
-            message: "Staff member updated successfully",
-            user: sanitizer(updatedStaff)
+            message: "Hotel updated successfully",
+            hotel: hotelSanitizer(updatedHotel)
         });
     } catch (error) {
-        console.error("Update staff error:", error);
+        console.error("Update hotel error:", error);
         return res.status(500).json({
             success: false,
-            message: "Failed to update staff member"
+            message: "Failed to update hotel"
         });
     }
 };
 
+const listHotelStaff = async (req, res) => {
+    try {
+        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
+        const ownerId = getOwnerId(req);
+        if (!parsedHotelId || !ownerId) {
+            return res.status(400).json({
+                success: false,
+                message: "Provide a valid hotel and owner ID"
+            });
+        }
 
+        const hotelExist = await findOwnedHotel(parsedHotelId, ownerId);
+        if (!hotelExist) {
+            return res.status(404).json({
+                success: false,
+                message: "Hotel does not exist or is not owned by you"
+            });
+        }
+
+        const staffList = await Prisma.user.findMany({
+            where: {
+                hotelId: parsedHotelId,
+                deletedAt: null,
+                role: {
+                    not: "ADMIN"
+                }
+            },
+            select: {
+                id: true,
+                username: true,
+                email: true,
+                mobileNo: true,
+                role: true,
+                status: true,
+                isActive: true,
+                verified: true,
+                hotelId: true,
+                createdAt: true
+            },
+            orderBy: {
+                createdAt: "desc"
+            }
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Got all the staff list of the hotel",
+            count: staffList.length,
+            staffList
+        });
+    } catch (error) {
+        console.error("Error in listHotelStaff:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Error in listing all staff of the hotel"
+        });
+    }
+};
+
+const createHotelStaff = async (req, res) => {
+    try {
+        const ownerId = getOwnerId(req);
+        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
+        if (!parsedHotelId || !ownerId) {
+            return res.status(400).json({
+                success: false,
+                message: "Provide a valid hotel and owner ID"
+            });
+        }
+
+        const hotelExist = await findOwnedHotel(parsedHotelId, ownerId);
+        if (!hotelExist) {
+            return res.status(404).json({
+                success: false,
+                message: "Hotel doesn't exist or not owned by you"
+            });
+        }
+        if (!hotelExist.isActive) {
+            return res.status(409).json({
+                success: false,
+                message: "Cannot add staff to a deactivated hotel"
+            });
+        }
+
+        const { username, email, mobileNo, role } = req.body ?? {};
+        const trimmedUsername = typeof username === "string" ? username.trim() : "";
+        const normalizedEmail = normalizeEmail(email);
+        const trimmedMobile = typeof mobileNo === "string" ? mobileNo.trim() : "";
+        const normalizedRole = typeof role === "string" ? role.trim().toUpperCase() : "";
+
+        if (!trimmedUsername || !normalizedEmail || !trimmedMobile || !normalizedRole) {
+            return res.status(400).json({
+                success: false,
+                message: "Username, email, mobileNo, and role are required"
+            });
+        }
+
+        if (normalizedRole === "ADMIN") {
+            return res.status(403).json({
+                success: false,
+                message: "Cannot invite a user with ADMIN role"
+            });
+        }
+
+        if (!ALLOWED_STAFF_ROLES.includes(normalizedRole)) {
+            return res.status(400).json({
+                success: false,
+                message: "Role must be one of SUPERVISOR, MANAGER, CHEF, or WAITER"
+            });
+        }
+
+        const existingUser = await Prisma.user.findUnique({
+            where: { email: normalizedEmail }
+        });
+        if (existingUser) {
+            return res.status(409).json({
+                success: false,
+                message: "Staff with this email already exists"
+            });
+        }
+
+        const token = crypto.randomBytes(32).toString("hex");
+        const invitedUser = await Prisma.user.create({
+            data: {
+                username: trimmedUsername,
+                email: normalizedEmail,
+                mobileNo: trimmedMobile,
+                role: normalizedRole,
+                hotelId: parsedHotelId,
+                createdById: ownerId,
+                inviteTokenHash: crypto.createHash("sha256").update(token).digest("hex"),
+                inviteExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
+            }
+        });
+
+        const inviteLink = `${config.CLIENT_URL}/set-password?token=${token}`;
+        const inviteHtml = staffInviteTemplate(inviteLink, normalizedRole);
+
+        try {
+            await sendEmail(
+                normalizedEmail,
+                `Admin's Invitation as ${normalizedRole}`,
+                `Your Invite link is ${inviteLink}`,
+                inviteHtml
+            );
+        } catch (mailError) {
+            await Prisma.user.delete({ where: { id: invitedUser.id } }).catch(() => { });
+            throw mailError;
+        }
+
+        await logAudit({
+            req,
+            action: "HOTEL_STAFF_CREATED",
+            entityType: "User",
+            entityId: String(invitedUser.id),
+            hotelId: parsedHotelId,
+            metadata: {
+                hotelId: parsedHotelId,
+                UserID: String(invitedUser.id),
+                username: invitedUser.username,
+                email: invitedUser.email,
+                role: invitedUser.role
+            }
+        });
+
+        return res.status(201).json({
+            success: true,
+            message: "Invitation sent successfully",
+            user: hotelStaffSanitizer(invitedUser)
+        });
+    } catch (error) {
+        console.error("Error in createHotelStaff:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed in creating staff for the hotel"
+        });
+    }
+};
+
+const updateHotelStaff = async (req, res) => {
+    try {
+        const ownerId = getOwnerId(req);
+        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
+        const parsedStaffId = parsePositiveInt(req.params?.staffId);
+
+        if (!ownerId || !parsedHotelId || !parsedStaffId) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid owner ID, hotel ID, and staff ID are required"
+            });
+        }
+
+        const hotelExist = await findOwnedHotel(parsedHotelId, ownerId);
+        if (!hotelExist) {
+            return res.status(404).json({
+                success: false,
+                message: "Hotel does not exist or is not owned by you"
+            });
+        }
+
+        const existingStaff = await Prisma.user.findFirst({
+            where: {
+                id: parsedStaffId,
+                hotelId: parsedHotelId,
+                deletedAt: null,
+                role: {
+                    not: "ADMIN"
+                }
+            }
+        });
+        if (!existingStaff) {
+            return res.status(404).json({
+                success: false,
+                message: "Staff member does not exist in this hotel"
+            });
+        }
+
+        const { username, email, mobileNo, role, isActive } = req.body ?? {};
+        const dataToUpdate = {};
+
+        if (username !== undefined) {
+            if (typeof username !== "string" || !username.trim()) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Username must be a non-empty string"
+                });
+            }
+            dataToUpdate.username = username.trim();
+        }
+
+        if (email !== undefined) {
+            const normalizedEmail = normalizeEmail(email);
+            if (!normalizedEmail) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Email must be a non-empty string"
+                });
+            }
+            dataToUpdate.email = normalizedEmail;
+        }
+
+        if (mobileNo !== undefined) {
+            if (typeof mobileNo !== "string" || !mobileNo.trim()) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Mobile number must be a non-empty string"
+                });
+            }
+            dataToUpdate.mobileNo = mobileNo.trim();
+        }
+
+        if (role !== undefined) {
+            if (typeof role !== "string") {
+                return res.status(400).json({
+                    success: false,
+                    message: "A valid staff role is required"
+                });
+            }
+            const normalizedRole = role.trim().toUpperCase();
+            if (!ALLOWED_STAFF_ROLES.includes(normalizedRole)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Role must be one of SUPERVISOR, MANAGER, CHEF, or WAITER"
+                });
+            }
+            dataToUpdate.role = normalizedRole;
+        }
+
+        if (isActive !== undefined) {
+            if (typeof isActive !== "boolean") {
+                return res.status(400).json({
+                    success: false,
+                    message: "isActive must be a boolean"
+                });
+            }
+            dataToUpdate.isActive = isActive;
+            if (!isActive) {
+                dataToUpdate.status = "DISABLED";
+                dataToUpdate.deactivatedAt = new Date();
+                dataToUpdate.tokenVersion = { increment: 1 };
+            } else {
+                dataToUpdate.status = existingStaff.hashedpassword ? "ACTIVE" : "INVITED";
+                dataToUpdate.deactivatedAt = null;
+            }
+        }
+
+        if (Object.keys(dataToUpdate).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "At least one editable field is required"
+            });
+        }
+
+        if (dataToUpdate.email) {
+            const emailOwner = await Prisma.user.findUnique({
+                where: { email: dataToUpdate.email }
+            });
+            if (emailOwner && emailOwner.id !== parsedStaffId) {
+                return res.status(409).json({
+                    success: false,
+                    message: "A staff member with this email already exists"
+                });
+            }
+        }
+
+        const updatedStaff = await Prisma.user.update({
+            where: { id: parsedStaffId },
+            data: dataToUpdate
+        });
+
+        const trackedFields = ["username", "email", "mobileNo", "role", "isActive", "status"];
+        const changes = {};
+        for (const key of trackedFields) {
+            if (dataToUpdate[key] !== undefined && existingStaff[key] !== updatedStaff[key]) {
+                changes[key] = {
+                    from: existingStaff[key],
+                    to: updatedStaff[key]
+                };
+            }
+        }
+
+        if (Object.keys(changes).length > 0) {
+            let action = "HOTEL_STAFF_UPDATED";
+            if (changes.isActive && Object.keys(changes).every((k) => k === "isActive" || k === "status")) {
+                action = updatedStaff.isActive ? "HOTEL_STAFF_ACTIVATED" : "HOTEL_STAFF_DEACTIVATED";
+            }
+
+            await logAudit({
+                req,
+                action,
+                entityType: "User",
+                entityId: String(updatedStaff.id),
+                hotelId: parsedHotelId,
+                metadata: { hotelId: parsedHotelId, changes }
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Hotel staff member updated successfully",
+            user: hotelStaffSanitizer(updatedStaff)
+        });
+    } catch (error) {
+        console.error("Update hotel staff error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update hotel staff member"
+        });
+    }
+};
+
+const deactivateHotelStaff = async (req, res) => {
+    try {
+        const ownerId = getOwnerId(req);
+        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
+        const parsedStaffId = parsePositiveInt(req.params?.staffId);
+
+        if (!ownerId || !parsedHotelId || !parsedStaffId) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid owner ID, hotel ID, and staff ID are required"
+            });
+        }
+
+        const hotelExist = await findOwnedHotel(parsedHotelId, ownerId);
+        if (!hotelExist) {
+            return res.status(404).json({
+                success: false,
+                message: "Hotel does not exist or is not owned by you"
+            });
+        }
+
+        const existingStaff = await Prisma.user.findFirst({
+            where: {
+                id: parsedStaffId,
+                hotelId: parsedHotelId,
+                deletedAt: null
+            }
+        });
+        if (!existingStaff) {
+            return res.status(404).json({
+                success: false,
+                message: "Staff member deleted or doesn't exist in this hotel"
+            });
+        }
+
+        if (existingStaff.role === "ADMIN") {
+            return res.status(403).json({
+                success: false,
+                message: "Cannot deactivate an ADMIN account"
+            });
+        }
+
+        if (existingStaff.deactivatedAt || existingStaff.status === "DISABLED" || !existingStaff.isActive) {
+            return res.status(409).json({
+                success: false,
+                message: "User is already deactivated"
+            });
+        }
+
+        const deactivatedUser = await Prisma.user.update({
+            where: {
+                id: parsedStaffId
+            },
+            data: {
+                isActive: false,
+                status: "DISABLED",
+                deactivatedAt: new Date(),
+                tokenVersion: {
+                    increment: 1
+                }
+            }
+        });
+
+        await logAudit({
+            req,
+            action: "HOTEL_STAFF_DEACTIVATED",
+            entityType: "User",
+            entityId: String(deactivatedUser.id),
+            hotelId: parsedHotelId,
+            metadata: {
+                hotelId: parsedHotelId,
+                UserID: String(deactivatedUser.id),
+                username: deactivatedUser.username,
+                email: deactivatedUser.email,
+                role: deactivatedUser.role
+            }
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Hotel staff deactivated successfully",
+            user: hotelStaffSanitizer(deactivatedUser)
+        });
+    } catch (error) {
+        console.error("Deactivate hotel staff error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to deactivate hotel staff member"
+        });
+    }
+};
+
+const deleteHotelStaff = async (req, res) => {
+    try {
+        const ownerId = getOwnerId(req);
+        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
+        const parsedStaffId = parsePositiveInt(req.params?.staffId);
+
+        if (!ownerId || !parsedHotelId || !parsedStaffId) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid owner ID, hotel ID, and staff ID are required"
+            });
+        }
+
+        const hotelExist = await findOwnedHotel(parsedHotelId, ownerId);
+        if (!hotelExist) {
+            return res.status(404).json({
+                success: false,
+                message: "Hotel does not exist or is not owned by you"
+            });
+        }
+
+        const existingStaff = await Prisma.user.findFirst({
+            where: {
+                id: parsedStaffId,
+                hotelId: parsedHotelId
+            }
+        });
+        if (!existingStaff) {
+            return res.status(404).json({
+                success: false,
+                message: "Staff member does not exist in this hotel"
+            });
+        }
+
+        if (existingStaff.role === "ADMIN") {
+            return res.status(403).json({
+                success: false,
+                message: "Cannot delete an ADMIN account"
+            });
+        }
+
+        if (existingStaff.deletedAt) {
+            return res.status(409).json({
+                success: false,
+                message: "User has already been deleted"
+            });
+        }
+
+        const deletedStaff = await Prisma.user.update({
+            where: {
+                id: parsedStaffId
+            },
+            data: {
+                deletedAt: new Date(),
+                isActive: false,
+                status: "DISABLED",
+                tokenVersion: {
+                    increment: 1
+                }
+            }
+        });
+
+        await logAudit({
+            req,
+            action: "HOTEL_STAFF_DELETED",
+            entityType: "User",
+            entityId: String(deletedStaff.id),
+            hotelId: parsedHotelId,
+            metadata: {
+                hotelId: parsedHotelId,
+                UserID: String(deletedStaff.id),
+                username: deletedStaff.username,
+                email: deletedStaff.email,
+                role: deletedStaff.role
+            }
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Hotel staff deleted successfully",
+            user: hotelStaffSanitizer(deletedStaff)
+        });
+    } catch (error) {
+        console.error("Delete hotel staff error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to delete hotel staff member"
+        });
+    }
+};
+
+const getHotelAuditLogs = async (req, res) => {
+    try {
+        const ownerId = getOwnerId(req);
+        const parsedHotelId = parsePositiveInt(req.params?.hotelId);
+
+        if (!ownerId || !parsedHotelId) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid owner ID and hotel ID are required"
+            });
+        }
+
+        const hotelExist = await findOwnedHotel(parsedHotelId, ownerId);
+        if (!hotelExist) {
+            return res.status(404).json({
+                success: false,
+                message: "Hotel does not exist or is not owned by you"
+            });
+        }
+
+        const page = parsePositiveInt(req.query?.page) || 1;
+        const rawLimit = parsePositiveInt(req.query?.limit) || 50;
+        const limit = Math.min(rawLimit, 100);
+        const skip = (page - 1) * limit;
+
+        const where = {
+            hotelId: parsedHotelId
+        };
+        if (typeof req.query?.entityType === "string" && req.query.entityType.trim()) {
+            where.entityType = req.query.entityType.trim();
+        }
+        if (typeof req.query?.action === "string" && req.query.action.trim()) {
+            where.action = req.query.action.trim();
+        }
+        const actorId = parsePositiveInt(req.query?.actorId);
+        if (actorId) {
+            where.actorId = actorId;
+        }
+
+        const [total, logs] = await Promise.all([
+            Prisma.auditlog.count({ where }),
+            Prisma.auditlog.findMany({
+                where,
+                orderBy: { createdAt: "desc" },
+                skip,
+                take: limit,
+                include: {
+                    actor: {
+                        select: {
+                            id: true,
+                            username: true,
+                            email: true,
+                            role: true
+                        }
+                    }
+                }
+            })
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            page,
+            limit,
+            total,
+            logs
+        });
+    } catch (error) {
+        console.error("Get hotel audit logs error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch hotel audit logs"
+        });
+    }
+};
 
 
 //staff actions 
@@ -855,6 +1556,16 @@ const getAuditLogs = async (req, res) => {
 };
 
 const adminController = {
+    createHotel,
+    getAllOwnedHotels,
+    getHotelInfo,
+    updateHotelInfo,
+    listHotelStaff,
+    createHotelStaff,
+    updateHotelStaff,
+    deactivateHotelStaff,
+    deleteHotelStaff,
+    getHotelAuditLogs,
     createStaffMember,
     resendInvitaionEmail,
     listallstaff,
