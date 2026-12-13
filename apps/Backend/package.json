@@ -18,6 +18,7 @@
   "scripts": {
     "dev": "bun --watch server.js",
     "seed:data": "bun run scripts/seedData.js",
+    "seed:data2": "bun run scripts/seedData2.js",
     "start": "bun server.js"
   },
   "type": "module",

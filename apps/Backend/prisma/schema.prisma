@@ -74,6 +74,8 @@ model Category {
   menuItems    MenuItem[]
   hotel        Hotel      @relation(fields: [hotelId], references: [id])
   hotelId      Int
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   @@unique([hotelId, name])
   @@unique([id, hotelId])
@@ -104,6 +106,8 @@ enum VegNonveg {
   NONVEG
 }
 
+
+//not 
 enum MenuGroups {
   Starters
   Main_Course

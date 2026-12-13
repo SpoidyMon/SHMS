@@ -27,6 +27,263 @@ const sanitizer = (user) => {
     };
 };
 
+
+//hotel actions 
+const createHotel = async (req, res) => {
+    try {
+        const parsedId = parsePositiveInt(req.body)
+        const { name } = req.body
+        if (!name || !parsedId) {
+            return res.status(404).json({
+                success: false,
+                message: 'Provide a valid name and ID for to create a new Hotel'
+            })
+        }
+        const hotelname = typeof name === "string" ? name.trim().toLowerCase() : "";
+
+        const hotelExist = await Prisma.hotel.findUnique({
+            where: {
+                hotelname,
+                ownerId: id
+            }
+        })
+        if (hotelExist) {
+            return res.status(404).json({
+                success: false,
+                message: "Hotel with this name is already owned by you"
+            })
+        }
+        const newHotel = await Prisma.hotel.create({
+            data: {
+                hotelname,
+                ownerId: id
+            }
+        })
+        if (!newHotel) {
+            return res.status(404).json({
+                success: false,
+                message: "Failed while creating a new Hotel"
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "New Hotel is registered under your ID"
+        })
+    } catch (error) {
+        console.log("Error in creating a new Hotel")
+        return res.status(200).json({
+            success: false,
+            message: "Failed in registering New Hotel",
+            hotel: hotelSanitizer(newHotel)
+        })
+    }
+}
+
+const getAllOwnedHotels = async (req, res) => {
+    try {
+        const parsedId = parsePositiveInt(req.body);
+
+        if (!parsedId) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid ID are required"
+            })
+        }
+        const ownedHotels = await Prisma.hotel.findMany({
+            where: {
+                ownerId: parsedId,
+            },
+            select: {
+                name: true,
+                isActive: true,
+                createdAt: true,
+                staff: true,
+                categories: true,
+                menuItems: true,
+                tables: true,
+                auditlogs: true,
+            },
+            orderBy: {
+                createdAt: 'desc'
+            }
+
+        })
+        if (!ownedHotels) {
+            return res.status(404).json({
+                success: false,
+                message: "Failed in getting all owned Hotels"
+            })
+        }
+
+        return res.json(200).json({
+            message: "Listed all Owned Hotels",
+            success: true,
+            NoofHotels: ownedHotels.length,
+            hotels: ownedHotels
+        })
+
+    } catch (error) {
+        console.log("Error occured in getting all hotels")
+        return res.status(404).json({
+            success: false,
+            message: "Failed in getting all owned hotels"
+        })
+    }
+}
+
+
+const getHotelInfo = async (req, res) => {
+    try {
+        const parsedId = parsePositiveInt(req.body)
+        const parsedHotelId = parsePositiveInt(req.params)
+        if (!parsedHotelId) {
+            return res.status(404).json({
+                success: false,
+                message: "Provide a valid hotelId"
+            })
+        }
+        const searchedHotel = await Prisma.hotel.findFirst({
+            where: {
+                id: parsedHotelId,
+                ownerId: parsedId
+            },
+            select: {
+                name: true,
+                isActive: true,
+                createdAt: true,
+            }
+        })
+        if (!searchedHotel) {
+            return res.status(404).json({
+                success: false,
+                message: "Unable to find the required hotel"
+            })
+        }
+        return res.status(200).json({
+            success: true,
+            message: "Got Hotel Info Successfully",
+            hotel:
+        })
+
+
+    } catch (error) {
+        console.log("Error in getting hotel Info ")
+        return res.status(404).json({
+            success: false,
+            message: "Error in getting the Info of Hotel"
+        })
+    }
+}
+
+const updateHotelInfo = async (req, res) => {
+    try {
+        const id = req.params?.id ?? req.body?.id ?? req.query?.id;
+        const parsedId = parsePositiveInt(id);
+        if (!parsedId) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid Owner ID is required"
+            });
+        }
+        const parsedHotelId = parsePositiveInt(req.params)
+        if (!parsedHotelId) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid Owner HotelID is required"
+            });
+        }
+
+        const { newName, isActive, } = req.body ?? {};
+        const dataToUpdate = {};
+
+        if (newName !== undefined) {
+            if (typeof newName !== "string" || !newName.trim()) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Hotel new name must be a non-empty string"
+                });
+            }
+            dataToUpdate.newName = newName.trim();
+        }
+
+        if (isActive !== undefined) {
+            if (typeof role !== "boolean") {
+                return res.status(400).json({
+                    success: false,
+                    message: "isActive field is not correctly provided"
+                });
+            }
+            dataToUpdate.isActive = isActive;
+        }
+
+        if (Object.keys(dataToUpdate).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "At least one editable field is required"
+            });
+        }
+
+        const existingHotel = await Prisma.hotel.findFirst({
+            where: {
+                id: parsedHotelId,
+                ownerId: parsedId
+            }
+        });
+        if (!existingHotel) {
+            return res.status(404).json({
+                success: false,
+                message: "Such Hotel does not exist in DB"
+            });
+        }
+
+        const updatedHotel = await Prisma.hotel.update({
+            where: {
+                id: parsedHotelId,
+                ownerId: parsedId,
+            },
+            data: dataToUpdate
+        });
+
+        const changes = {};
+        for (const key of Object.keys(dataToUpdate)) {
+            if (existingHotel[key] !== updatedHotel[key]) {
+                changes[key] = {
+                    from: existingHotel[key],
+                    to: updatedHotel[key]
+                };
+            }
+        }
+
+        if (Object.keys(changes).length > 0) {
+            await logAudit({
+                req,
+                action: "HOTEL_UPDATED",
+                entityType: "Hotel",
+                entityId: String(updatedHotel.id),
+                metadata: { changes }
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Staff member updated successfully",
+            user: sanitizer(updatedStaff)
+        });
+    } catch (error) {
+        console.error("Update staff error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update staff member"
+        });
+    }
+};
+
+
+
+
+//staff actions 
+
 const createStaffMember = async (req, res) => {
     try {
         const { username, email, mobileNo, role } = req.body ?? {};
@@ -88,7 +345,7 @@ const createStaffMember = async (req, res) => {
             await sendEmail(normalizedEmail, `Admin's Invitation as ${normalizedRole}`, `Your Invite link is ${inviteLink}`, inviteHtml);
         } catch (mailError) {
             // Roll back unactivated user so failed email delivery doesn't leave a blocked email for 24h
-            await Prisma.user.delete({ where: { id: invitedUser.id } }).catch(() => {});
+            await Prisma.user.delete({ where: { id: invitedUser.id } }).catch(() => { });
             throw mailError;
         }
 
