@@ -7,7 +7,7 @@ const DashboardLayout = () => {
     const [open, setOpen] = useState(false)
 
     return (
-        <div className="flex h-screen bg-[#F3F3F3]">
+        <div className="flex h-screen bg-[#F3F3F3] p-3 gap-2">
             <Sidebar open={open} onClose={() => setOpen(false)} />
             <div className="flex min-w-0 flex-1 flex-col">
                 <Topbar onMenuClick={() => setOpen(true)} />

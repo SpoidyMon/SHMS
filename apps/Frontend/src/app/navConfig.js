@@ -1,13 +1,30 @@
-import { LayoutDashboard, QrCode, ScrollText, Settings, Users, UtensilsCrossed } from "lucide-react"
+import { LayoutDashboard, QrCode, ScrollText, Settings, Users, UtensilsCrossed, CircleQuestionMark, LogOut,FileChartLine,CircleDollarSign } from "lucide-react"
 
-export const NAV={
-    ADMIN:[
-        {label:"Dashboard", to:"/admin/dashboard",icon:LayoutDashboard},
-        {label:"staff", to:"/admin/staff",icon:Users},
-        {label:"Menu", to:"/admin/menu",icon:UtensilsCrossed},
-        {label:"Tables & QR", to:"/admin/tables",icon:QrCode},
-        {label:"Audit Logs", to:"/admin/audit",icon:ScrollText},
-        {label:"Settings", to:"/admin/settings",icon:Settings},
+export const NAV = {
+    ADMIN: [
+        {
+            Menu: [
+                { label: "Dashboard", to: "/admin/dashboard", icon: LayoutDashboard },
+                { label: "staff", to: "/admin/staff", icon: Users },
+                { label: "Menu", to: "/admin/menu", icon: UtensilsCrossed },
+                { label: "Tables & QR", to: "/admin/tables", icon: QrCode },
+                { label: "Audit Logs", to: "/admin/audit", icon: ScrollText },
+            ]
+        },
+        {
+            Finance:[
+                {label:"Reports", to:"/admin/reports",icon:FileChartLine},
+                {label:"Billings", to:"/admin/billings",icon:CircleDollarSign}
+            ]
+        },
+        {
+            General: [
+                { label: "Help & Support", to: "/admin/helpSup", icon: CircleQuestionMark },
+                { label: "Settings", to: "/admin/settings", icon: Settings },
+                { label: "Logout", to: "/admin/logout", icon: LogOut },
+            ]
+        },
+
     ],
     MANAGER: [
         { label: "Dashboard", to: "/manager/dashboard", icon: LayoutDashboard },
@@ -37,5 +54,5 @@ export const NAV={
         { label: "Menu", to: "/waiter/menu", icon: UtensilsCrossed },
         { label: "Settings", to: "/waiter/settings", icon: Settings },
     ],
-    
+
 }
