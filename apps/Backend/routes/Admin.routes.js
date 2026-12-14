@@ -3,6 +3,7 @@ import reqAuth from "../middleware/reqAuth.middleware.js";
 import reqRole from "../middleware/reqRole.middleware.js";
 import requireHotelAccess from "../middleware/reqHotelAccess.middleware.js";
 import adminController from "../controller/admin.controller.js";
+import categoryRouter from "./category.routes.js";
 
 const adminRouter = express.Router();
 
@@ -50,5 +51,7 @@ adminRouter.patch("/hotels/:hotelId/staff/:staffId", reqAuth, reqRole("ADMIN"), 
 adminRouter.patch("/hotels/:hotelId/staff/:staffId/deactivate", reqAuth, reqRole("ADMIN"), requireHotelAccess, adminController.deactivateHotelStaff);
 adminRouter.delete("/hotels/:hotelId/staff/:staffId", reqAuth, reqRole("ADMIN"), requireHotelAccess, adminController.deleteHotelStaff);
 adminRouter.get("/hotels/:hotelId/audit-logs", reqAuth, reqRole("ADMIN"), requireHotelAccess, adminController.getHotelAuditLogs);
+//for category 
+adminRouter.use("/hotels/:hotelId/categories", categoryRouter);
 
 export default adminRouter;
