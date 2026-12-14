@@ -62,10 +62,6 @@ const Topbar = ({ onMenuClick }) => {
                 <button onClick={onLogout} className="flex items-center gap-1 rounded-lg px-3 py-1.5 hover:bg-gray-100">
                     <LogOut size={16} /> Logout
                 </button> */}
-
-                <div className="">
-
-                </div>
             </div>
         </header>
     )

@@ -4,21 +4,22 @@
 
 const AdminDashboard = () => {
     return (
+        <div className="flex min-h-full flex-col gap-5">
+            <div className="statics-card grid shrink-0 grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="h-[160px] rounded-2xl bg-white p-5"></div>
+                <div className="h-[160px] rounded-2xl bg-white p-5"></div>
+                <div className="h-[160px] rounded-2xl bg-white p-5"></div>
+                <div className="h-[160px] rounded-2xl bg-white p-5"></div>
+            </div>
 
-        // <div className="h-screen w-full bg-[#F3F3F3] overflow-hidden">
-        //     <div className="flex h-full gap-3 p-3">
-        //         <aside className="h-full shrink-0">
-        //             <AdminSidebar />
-        //         </aside>
-        //         <main className="flex min-w-0 flex-1 flex-col gap-3">
-        //             <Navbar />
-        //             <section className="min-h-0 flex-1 overflow-y-auto">
-        //                 <MainSection />
-        //             </section>
-        //         </main>
-        //     </div>
-        // </div>
-        <div className="rounded-xl bg-white p-6">Admin Overview</div>
+            <div className="stat-container2 grid min-h-0 flex-1 grid-cols-1 gap-5 lg:grid-cols-12">
+                <div className="flex min-h-0 flex-col gap-5 lg:col-span-8">
+                    <div className="hotel-list shrink-0 rounded-2xl bg-white p-5">hotel Matrix</div>
+                    <div className="hotel-list min-h-[340px] flex-1 rounded-2xl bg-white p-5">hotel Matrix</div>
+                </div>
+                <div className="min-h-[340px] rounded-2xl bg-white p-5 lg:col-span-4"></div>
+            </div>
+        </div>
 
 
     )
