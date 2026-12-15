@@ -1,4 +1,4 @@
-import {api} from "../../../lib/axios"
+import { api } from "../../../lib/axios"
 
 export async function createStaff({ username, email, mobileNo, role }) {
     try {
@@ -33,7 +33,7 @@ export async function deactivateUser({ email, id }) {
 
 export async function deleteStaff({ email, id }) {
     try {
-        const response = await api.delete(`/api/admin/delete-staff`, {data :{ email, id }})
+        const response = await api.delete(`/api/admin/delete-staff`, { data: { email, id } })
         return response.data
     } catch (error) {
         console.log("Error in api Delete staff " + error)
@@ -53,3 +53,13 @@ export async function updateStaff({ id, ...updateData }) {
 }
 
 
+//get all audit logs for a the crnt owner
+export async function getAllLogs() {
+    try {
+        const response = await api.get(`/api/admin/hotels/audit-logs`)
+        return response.data
+    } catch (error) {
+        console.log("Error in api update staff " + error)
+        throw error
+    }
+}

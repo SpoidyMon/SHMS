@@ -1,18 +1,77 @@
-// import AdminSidebar from "../components/AdminSidebar"
-// import MainSection from "../components/MainSection"
-// import Navbar from "../components/Navbar"
-import { IndianRupee, PersonSitting, UsersRound, CalendarDays, ChevronDown, Hotel } from "lucide-react"
-import { useState } from "react"
+import { IndianRupee, PersonSitting, UsersRound, CalendarDays, ChevronDown } from "lucide-react"
 
+import { useEffect, useState } from "react"
+import { getAllLogs } from "../services/Admin.services"
 
 const AdminDashboard = () => {
     const [totaltables] = useState(50)
     const [occupiedTables] = useState(32)
     const availableTables = Math.max(0, totaltables - occupiedTables)
-    const [selectedHotel, setselectedHotel] = useState("H1")
+    const [selectedHotel, setselectedHotel] = useState("ALL")
     const [selectedAction, setSelectedAction] = useState("Default")
+    const [logs, setLogs] = useState([])
+    const [logsLoading, setLogsLoading] = useState(true)
+    const [logsError, setLogsError] = useState("")
 
-    const 
+    useEffect(() => {
+        let active = true
+
+        const getlogs = async () => {
+            setLogsLoading(true)
+            setLogsError("")
+            try {
+                const response = await getAllLogs()
+                if (!active) return
+
+                const alllogs = (response?.logs ?? []).map((log) => ({
+                    id: log.id,
+                    action: log.action ?? "-",
+                    actorRole: log.actorRole ?? log.actor?.role ?? "-",
+                    doer: log.actor?.username ?? "System",
+                    doerEmail: log.actor?.email ?? "",
+                    doerId: log.actor?.id ?? log.actorId ?? "-",
+                    entityType: log.entityType ?? "-",
+                    entityId: log.entityId ?? "-",
+                    hotelId: log.hotel?.id ?? log.hotelId ?? null,
+                    hotelName: log.hotel?.name ?? "-",
+                    date: new Date(log.createdAt).toLocaleDateString("en-IN"),
+                    time: new Date(log.createdAt).toLocaleTimeString("en-IN", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: true
+                    }),
+                }))
+                setLogs(alllogs)
+            } catch (error) {
+                if (!active) return
+                setLogsError(error?.response?.data?.message || error?.message || "Failed to load audit logs.")
+            } finally {
+                if (active) setLogsLoading(false)
+            }
+        }
+        getlogs()
+
+        return () => {
+            active = false
+        }
+    }, [])
+
+    const hotelOptions = Array.from(
+        new Map(
+            logs
+                .filter((l) => l.hotelId !== null)
+                .map((l) => [String(l.hotelId), { id: String(l.hotelId), name: l.hotelName }])
+        ).values()
+    )
+
+    const filteredLogs = logs.filter((log) => {
+        const matchesAction =
+            selectedAction === "Default" ||
+            log.action.toLowerCase().includes(selectedAction.toLowerCase())
+        const matchesHotel =
+            selectedHotel === "ALL" || String(log.hotelId) === selectedHotel
+        return matchesAction && matchesHotel
+    })
 
     const getPercent = (count) =>
         totaltables > 0 ? Math.min(100, Math.max(0, Math.round((count / totaltables) * 100))) : 0
@@ -44,7 +103,8 @@ const AdminDashboard = () => {
                 {/* //tables stat */}
                 <div className="flex flex-col h-[160px] rounded-2xl bg-white p-5 ">
                     <span className="flex flex-row justify-between items-center pb-4"><p className="opacity-70">Total Tables : <span className="font-bold text-xl ">{totaltables}</span></p> <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><img src="/table.png" className="h-6 w-6 " alt="Tables" /></div></span>
-                    <div className="flex flex-col gap-2 pt-3">                        <div className="occupancy flex flex-col gap-2">
+                    <div className="flex flex-col gap-2 pt-3">
+                        <div className="occupancy flex flex-col gap-2">
                             {tableBars.map(({ key, label, count, percent, icon, trackClass, fillClass }) => (
                                 <div className="flex flex-row items-center gap-2"
                                     key={key}
@@ -107,8 +167,9 @@ const AdminDashboard = () => {
 
                     <div className="hotel-list shrink-0 rounded-2xl bg-white p-2">
                         <div className="flex flex-row min-h-[50px] items-center  justify-between p-2 bg-gray-100 rounded-2xl px-4 pr-5 ">
-                            <div className="">
+                            <div className="flex flex-col items-start justify-between py-1">
                                 <p className="text-xl font-semibold">Action Logs </p>
+                                <p className="text-xs font-semibold">Keep track of all actions </p>
                             </div>
 
                             <div className=" flex flex-row items-center justify-between gap-8">
@@ -127,18 +188,81 @@ const AdminDashboard = () => {
                                     <label className="opacity-70 px-4 font-semibold">Matrix: </label>
 
                                     <select className="px-3 border-1 rounded-2xl opacity-70 " value={selectedHotel} onChange={(e) => { setselectedHotel(e.target.value) }}>
-                                        <option value="Legend">Legend</option>
-                                        <option value="H1">Hotel 1</option>
-                                        <option value="H2">Hotel 2</option>
-                                        <option value="H3">Hotel 3</option>
-                                        <option value="H4">Hotel 4</option>
+                                        <option value="ALL">All Hotels</option>
+                                        {hotelOptions.map((hotel) => (
+                                            <option key={hotel.id} value={hotel.id}>
+                                                {hotel.name}
+                                            </option>
+                                        ))}
                                     </select>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div className="hotel-list min-h-[340px] flex-1 rounded-2xl bg-white p-5">
 
+                    {/* //logs */}
+
+                    <div className="hotel-list flex min-h-[340px] max-h-[460px] flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white p-4">
+                        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+                            <div className="sticky top-0 z-10 grid w-full grid-cols-[minmax(0,0.75fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,0.95fr)_minmax(0,1.15fr)] items-center gap-2 rounded-xl bg-gray-100 px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">
+                                <p className="truncate">Entity ID</p>
+                                <p className="truncate">Entity Type</p>
+                                <p className="truncate pl-6">Action</p>
+                                <p className="truncate pl-6">User</p>
+                                <p className="truncate">User ID</p>
+                                <p className="truncate">User Role</p>
+                                <p className="truncate">Date & Time</p>
+                            </div>
+
+                            {logsLoading ? (
+                                <div className="flex min-h-[250px] items-center justify-center text-sm text-gray-400">
+                                    Loading audit logs...
+                                </div>
+                            ) : logsError ? (
+                                <div className="flex min-h-[250px] items-center justify-center text-sm text-red-500">
+                                    {logsError}
+                                </div>
+                            ) : filteredLogs.length === 0 ? (
+                                <div className="flex min-h-[250px] items-center justify-center text-sm text-gray-400">
+                                    No audit logs found.
+                                </div>
+                            ) : (
+                                <div className="mt-2 divide-y divide-gray-100 gap-2 mb-2">
+                                    {filteredLogs.map(({
+                                        id,
+                                        action,
+                                        actorRole,
+                                        doer,
+                                        doerEmail,
+                                        doerId,
+                                        entityType,
+                                        entityId,
+                                        date,
+                                        time
+                                    }) => (
+                                        <div
+                                            key={id}
+                                            className=" bg-gray-100 rounded-2xl grid w-full grid-cols-[minmax(0,0.75fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,0.95fr)_minmax(0,1.15fr)] items-center gap-2 px-3 py-1.5 my-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-50"
+                                        >
+                                            <p className="truncate pl-4 font-medium text-gray-800" title={String(entityId)}>{entityId}</p>
+                                            <p className="truncate">{entityType}</p>
+                                            <p className="truncate font-medium text-gray-600" title={action}>{action}</p>
+                                            <p className="truncate" title={doerEmail || doer}>{doer}</p>
+                                            <p className="truncate pl-5 text-gray-500">{doerId}</p>
+                                            <div className="min-w-0">
+                                                <span className="inline-block max-w-full truncate rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-700">
+                                                    {actorRole}
+                                                </span>
+                                            </div>
+                                            <div className="flex min-w-0 flex-col gap-0.5">
+                                                <p className="truncate font-medium text-gray-700">{date}</p>
+                                                <p className="truncate text-xs text-gray-400">{time}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
                 <div className="flex min-h-0 flex-col gap-5 lg:col-span-4">
