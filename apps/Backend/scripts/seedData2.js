@@ -35,6 +35,23 @@ const MENU = {
     Desserts: [["Gulab Jamun", "Two pieces, served warm", 90, "VEG"]],
 };
 
+const NEW_DISHES = {
+    h1: {
+        category: "Starters",
+        name: "Tandoori Mushroom",
+        description: "Smoky spiced mushrooms roasted in clay oven",
+        price: 210,
+        isVeg: "VEG",
+    },
+    h2: {
+        category: "Main Course",
+        name: "Prawn Ghee Roast",
+        description: "Coastal spiced prawns roasted in clarified butter",
+        price: 380,
+        isVeg: "NONVEG",
+    },
+};
+
 async function upsertUser(email, data) {
     // update: {} never overwrites an existing account
     return prisma.user.upsert({ where: { email }, update: {}, create: { email, ...data } });
@@ -120,6 +137,29 @@ async function main() {
             update: {},
             create: { hotelId, name: "Seasonal", displayOrder, isActive: false },
         });
+
+        const newDish = NEW_DISHES[h.key];
+        if (newDish) {
+            const dishCategory = await prisma.category.findUnique({
+                where: { hotelId_name: { hotelId, name: newDish.category } },
+            });
+            if (dishCategory) {
+                await prisma.menuItem.upsert({
+                    where: { hotelId_name: { hotelId, name: newDish.name } },
+                    update: { newListing: true },
+                    create: {
+                        hotelId,
+                        categoryId: dishCategory.id,
+                        name: newDish.name,
+                        description: newDish.description,
+                        price: rupees(newDish.price),
+                        isVeg: newDish.isVeg,
+                        newListing: true,
+                        image: "https://placehold.co/600x400",
+                    },
+                });
+            }
+        }
 
         for (let number = 1; number <= 6; number++) {
             await prisma.table.upsert({

@@ -27,6 +27,11 @@ const publicEndpoint_tableSanitizer = (table) => {
     }
 }
 
+const parsePositiveInt = (value) => {
+    const num = Number(value);
+    return Number.isInteger(num) && num > 0 ? num : null;
+};
+
 const tableSanitizer = (table) => {
     if (!table) return null;
 
@@ -36,6 +41,8 @@ const tableSanitizer = (table) => {
         capacity: table.capacity,
         status: table.status,
         isActive: table.isActive,
+        hotelId: table.hotelId ?? null,
+        ...(table.hotel ? { hotel: table.hotel } : {}),
         createdAt: table.createdAt,
         updatedAt: table.updatedAt
     }
@@ -52,7 +59,8 @@ const menuItemSanitizer = (menuItem) => {
         image: menuItem.image,
         category: menuItem.category ?? null,
         isVeg: menuItem.isVeg,
-        isAvailable: menuItem.isAvailable
+        isAvailable: menuItem.isAvailable,
+        newListing: Boolean(menuItem.newListing)
     };
 };
 
@@ -109,35 +117,110 @@ const createTable = async (req, res) => {
 
 const listAllTableStatus = async (req, res) => {
     try {
+        if (!req.user?.id) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required"
+            });
+        }
+
+        const rawHotelId = req.hotelId ?? req.params?.hotelId ?? req.query?.hotelId;
+        let where;
+
+        if (req.user.role === "ADMIN") {
+            where = {
+                hotel: {
+                    ownerId: req.user.id
+                }
+            };
+
+            if (rawHotelId !== undefined) {
+                const parsedHotelId = parsePositiveInt(rawHotelId);
+                if (!parsedHotelId) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "A valid hotelId is required"
+                    });
+                }
+                where.hotelId = parsedHotelId;
+            }
+        } else {
+            let userHotelId = req.user.hotelId;
+            if (!userHotelId) {
+                const dbUser = await Prisma.user.findUnique({
+                    where: { id: req.user.id },
+                    select: { hotelId: true }
+                });
+                userHotelId = dbUser?.hotelId ?? null;
+            }
+
+            if (!userHotelId) {
+                return res.status(403).json({
+                    success: false,
+                    message: "No hotel assigned to this user"
+                });
+            }
+
+            if (rawHotelId !== undefined) {
+                const parsedHotelId = parsePositiveInt(rawHotelId);
+                if (!parsedHotelId) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "A valid hotelId is required"
+                    });
+                }
+                if (parsedHotelId !== userHotelId) {
+                    return res.status(403).json({
+                        success: false,
+                        message: "You do not have access to this hotel"
+                    });
+                }
+            }
+
+            where = {
+                hotelId: userHotelId
+            };
+        }
+
         const allTables = await Prisma.table.findMany({
+            where,
             select: {
                 id: true,
                 status: true,
                 number: true,
                 capacity: true,
                 isActive: true,
+                hotelId: true,
+                hotel: {
+                    select: {
+                        id: true,
+                        name: true
+                    }
+                },
                 createdAt: true,
                 updatedAt: true
             },
-            orderBy: {
-                number: "asc"
-            }
-        })
+            orderBy: [
+                { hotelId: "asc" },
+                { number: "asc" }
+            ]
+        });
 
-        const sanitizedTables = allTables.map(table => tableSanitizer(table))
+        const sanitizedTables = allTables.map(table => tableSanitizer(table));
 
         return res.status(200).json({
             success: true,
             message: "Listed All Tables",
+            count: sanitizedTables.length,
             tables: sanitizedTables,
-        })
+        });
 
     } catch (error) {
-        console.log("Error in listALlTableStatus " + error)
+        console.log("Error in listAllTableStatus " + error);
         return res.status(500).json({
             success: false,
             message: 'Failed in Listing all table status'
-        })
+        });
     }
 }
 

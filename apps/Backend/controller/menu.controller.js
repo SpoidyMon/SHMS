@@ -11,10 +11,18 @@ const menuItemSanitizer = (menuItem) => {
         price: menuItem.price,
         image: menuItem.image,
         category: menuItem.category ?? null,
+        hotelId: menuItem.hotelId ?? null,
+        ...(menuItem.hotel ? { hotel: menuItem.hotel } : {}),
         isVeg: menuItem.isVeg,
         isDeleted: menuItem.isDeleted,
-        isAvailable: menuItem.isAvailable
+        isAvailable: menuItem.isAvailable,
+        newListing: Boolean(menuItem.newListing)
     };
+};
+
+const parsePositiveInt = (value) => {
+    const num = Number(value);
+    return Number.isInteger(num) && num > 0 ? num : null;
 };
 
 const menuItemInclude = {
@@ -33,7 +41,7 @@ const getMenuItemId = (req) => {
 
 const createMenuItem = async (req, res) => {
     try {
-        const { name, description, price, image, categoryId, isVeg } = req.body ?? {};
+        const { name, description, price, image, categoryId, isVeg, newListing } = req.body ?? {};
 
         if (
             typeof name !== "string" || !name.trim() ||
@@ -46,6 +54,13 @@ const createMenuItem = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: "Valid name, description, price, image, categoryId, and isVeg are required"
+            });
+        }
+
+        if (newListing !== undefined && typeof newListing !== "boolean") {
+            return res.status(400).json({
+                success: false,
+                message: "newListing must be a boolean"
             });
         }
 
@@ -79,6 +94,7 @@ const createMenuItem = async (req, res) => {
                 price,
                 image: image.trim(),
                 isVeg,
+                ...(newListing !== undefined ? { newListing } : {}),
                 category: {
                     connect: { id: categoryId }
                 }
@@ -171,7 +187,7 @@ const editMenuitem = async (req, res) => {
             });
         }
 
-        const { price, description, image } = req.body ?? {};
+        const { price, description, image, newListing } = req.body ?? {};
         const dataToUpdate = {};
 
         if (price !== undefined) {
@@ -202,6 +218,16 @@ const editMenuitem = async (req, res) => {
                 });
             }
             dataToUpdate.image = image.trim();
+        }
+
+        if (newListing !== undefined) {
+            if (typeof newListing !== "boolean") {
+                return res.status(400).json({
+                    success: false,
+                    message: "newListing must be a boolean"
+                });
+            }
+            dataToUpdate.newListing = newListing;
         }
 
         if (Object.keys(dataToUpdate).length === 0) {
@@ -293,7 +319,101 @@ const isAvailableToggle = async (req, res) => {
     }
 };
 
+const listMenuItems = async (req, res) => {
+    try {
+        if (!req.user?.id) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required"
+            });
+        }
+
+        const rawHotelId = req.hotelId ?? req.params?.hotelId ?? req.query?.hotelId;
+        const where = { isDeleted: false };
+
+        if (req.user.role === "ADMIN") {
+            where.hotel = { ownerId: req.user.id };
+
+            if (rawHotelId !== undefined) {
+                const parsedHotelId = parsePositiveInt(rawHotelId);
+                if (!parsedHotelId) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "A valid hotelId is required"
+                    });
+                }
+                where.hotelId = parsedHotelId;
+            }
+        } else {
+            let userHotelId = req.user.hotelId;
+            if (!userHotelId) {
+                const dbUser = await Prisma.user.findUnique({
+                    where: { id: req.user.id },
+                    select: { hotelId: true }
+                });
+                userHotelId = dbUser?.hotelId ?? null;
+            }
+
+            if (!userHotelId) {
+                return res.status(403).json({
+                    success: false,
+                    message: "No hotel assigned to this user"
+                });
+            }
+
+            if (rawHotelId !== undefined) {
+                const parsedHotelId = parsePositiveInt(rawHotelId);
+                if (!parsedHotelId) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "A valid hotelId is required"
+                    });
+                }
+                if (parsedHotelId !== userHotelId) {
+                    return res.status(403).json({
+                        success: false,
+                        message: "You do not have access to this hotel"
+                    });
+                }
+            }
+
+            where.hotelId = userHotelId;
+        }
+
+        const items = await Prisma.menuItem.findMany({
+            where,
+            include: {
+                ...menuItemInclude,
+                hotel: {
+                    select: {
+                        id: true,
+                        name: true
+                    }
+                }
+            },
+            orderBy: [
+                { hotelId: "asc" },
+                { id: "desc" }
+            ]
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Menu items fetched successfully",
+            count: items.length,
+            menuItems: items.map(menuItemSanitizer)
+        });
+    } catch (error) {
+        console.error("Error listing menu items:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
+
 export const menuController = {
+    listMenuItems,
     createMenuItem,
     deleteMenuItem,
     editMenuitem,

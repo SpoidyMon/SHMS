@@ -63,3 +63,27 @@ export async function getAllLogs() {
         throw error
     }
 }
+
+export async function listAllTables(hotelId) {
+    try {
+        const response = await api.get("/api/admin/tables", {
+            params: hotelId ? { hotelId } : undefined
+        })
+        return response.data
+    } catch (error) {
+        console.log("Error in api listAllTables " + error)
+        throw error
+    }
+}
+
+export async function listMenuItems(hotelId) {
+    try {
+        const response = await api.get("/api/menu", {
+            params: hotelId ? { hotelId } : undefined
+        })
+        return response.data
+    } catch (error) {
+        console.log("Error in api listMenuItems " + error)
+        throw error
+    }
+}

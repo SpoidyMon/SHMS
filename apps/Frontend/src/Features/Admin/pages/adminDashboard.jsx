@@ -1,27 +1,62 @@
 import { IndianRupee, PersonSitting, UsersRound, CalendarDays, ChevronDown } from "lucide-react"
 
 import { useEffect, useState } from "react"
-import { getAllLogs } from "../services/Admin.services"
+import { getAllLogs, listallstaff, listAllTables, listMenuItems } from "../services/Admin.services"
 
 const AdminDashboard = () => {
-    const [totaltables] = useState(50)
-    const [occupiedTables] = useState(32)
-    const availableTables = Math.max(0, totaltables - occupiedTables)
+    const [tables, setTables] = useState([])
+    const [menuItems, setMenuItems] = useState([])
     const [selectedHotel, setselectedHotel] = useState("ALL")
     const [selectedAction, setSelectedAction] = useState("Default")
     const [logs, setLogs] = useState([])
     const [logsLoading, setLogsLoading] = useState(true)
     const [logsError, setLogsError] = useState("")
 
+    const [staffCount, setStaffCount] = useState(0)
+    const [activestaff, setactiveStaff] = useState(0)
+    const [inactivestaff, setinactiveStaff] = useState(0)
+    const [invitedStaff, setInvitedStaff] = useState(0)
+    const [now, setNow] = useState(() => new Date())
+
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setNow(new Date())
+        }, 1000)
+
+        return () => clearInterval(timer)
+    }, [])
+
+    const formattedDate = `${now.getDate()} ${now.toLocaleDateString("en-IN", { month: "long" })}, ${now.toLocaleDateString("en-IN", { weekday: "long" })}`
+    const formattedTime = now.toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+    })
+
+
+
     useEffect(() => {
         let active = true
 
-        const getlogs = async () => {
+        const getdata = async () => {
             setLogsLoading(true)
             setLogsError("")
             try {
-                const response = await getAllLogs()
+                const [response, staffRes, tablesRes, menuRes] = await Promise.all([
+                    getAllLogs(),
+                    listallstaff(),
+                    listAllTables(),
+                    listMenuItems()
+                ])
                 if (!active) return
+
+                const { count, staffList } = staffRes ?? { count: 0, staffList: [] }
+                setStaffCount(count ?? 0)
+                setactiveStaff((staffList ?? []).filter((staff) => staff.status === "ACTIVE").length)
+                setinactiveStaff((staffList ?? []).filter((staff) => staff.status === "DISABLED").length)
+                setInvitedStaff((staffList ?? []).filter((staff) => staff.status === "INVITED").length)
+                setTables(tablesRes?.tables ?? [])
+                setMenuItems(menuRes?.menuItems ?? [])
 
                 const alllogs = (response?.logs ?? []).map((log) => ({
                     id: log.id,
@@ -40,6 +75,7 @@ const AdminDashboard = () => {
                         minute: "2-digit",
                         hour12: true
                     }),
+
                 }))
                 setLogs(alllogs)
             } catch (error) {
@@ -49,7 +85,7 @@ const AdminDashboard = () => {
                 if (active) setLogsLoading(false)
             }
         }
-        getlogs()
+        getdata()
 
         return () => {
             active = false
@@ -57,12 +93,27 @@ const AdminDashboard = () => {
     }, [])
 
     const hotelOptions = Array.from(
-        new Map(
-            logs
+        new Map([
+            ...logs
                 .filter((l) => l.hotelId !== null)
-                .map((l) => [String(l.hotelId), { id: String(l.hotelId), name: l.hotelName }])
-        ).values()
+                .map((l) => [String(l.hotelId), { id: String(l.hotelId), name: l.hotelName }]),
+            ...tables
+                .filter((t) => t.hotelId !== null && t.hotel?.name)
+                .map((t) => [String(t.hotelId), { id: String(t.hotelId), name: t.hotel.name }]),
+            ...menuItems
+                .filter((m) => m.hotelId !== null && m.hotel?.name)
+                .map((m) => [String(m.hotelId), { id: String(m.hotelId), name: m.hotel.name }])
+        ]).values()
     )
+
+    const totaltables = tables.length
+    const occupiedTables = tables.filter((t) => t.status === "OCCUPIED").length
+    const availableTables = tables.filter((t) => t.status === "AVAILABLE" && t.isActive).length
+    const reservedTables = tables.filter((t) => t.status === "RESERVED").length
+
+    const totalMenuItems = menuItems.length
+    const servingMenuItems = menuItems.filter((item) => item.isAvailable).length
+    const newDishListings = menuItems.filter((item) => item.newListing).length
 
     const filteredLogs = logs.filter((log) => {
         const matchesAction =
@@ -101,10 +152,10 @@ const AdminDashboard = () => {
         <div className="flex min-h-full flex-col gap-5">
             <div className="statics-card grid shrink-0 grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
                 {/* //tables stat */}
-                <div className="flex flex-col h-[160px] rounded-2xl bg-white p-5 ">
-                    <span className="flex flex-row justify-between items-center pb-4"><p className="opacity-70">Total Tables : <span className="font-bold text-xl ">{totaltables}</span></p> <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><img src="/table.png" className="h-6 w-6 " alt="Tables" /></div></span>
-                    <div className="flex flex-col gap-2 pt-3">
-                        <div className="occupancy flex flex-col gap-2">
+                <div className="flex flex-col justify-between h-[160px] rounded-2xl bg-white p-5 ">
+                    <span className="flex flex-row justify-between items-center pb-1"><p className="opacity-70">Total Tables : <span className="font-bold text-xl ">{totaltables}</span></p> <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><img src="/table.png" className="h-6 w-6 " alt="Tables" /></div></span>
+                    <div className="flex flex-col gap-2 pb-1">
+                        <div className="occupancy flex flex-col gap-2 pb-2">
                             {tableBars.map(({ key, label, count, percent, icon, trackClass, fillClass }) => (
                                 <div className="flex flex-row items-center gap-2"
                                     key={key}
@@ -123,31 +174,32 @@ const AdminDashboard = () => {
                             ))}
                         </div>
                     </div>
+                    <div className="flex flex-row justify-between items-center"><span className="opacity-70 text-xs flex flex-row items-center gap-1">Tables Reserved : <span className="flex flex-row items-center text-[14px] font-bold ">{reservedTables}</span></span></div>
                 </div>
                 {/* staff stat */}
                 <div className="flex flex-col h-[160px] rounded-2xl bg-white p-5  ">
-                    <span className="flex flex-row justify-between items-center pb-1"><p className="opacity-70">Total Staff : <span className="font-bold text-xl ">117</span></p> <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><UsersRound className="h-6 w-6 " /></div></span>
+                    <span className="flex flex-row justify-between items-center pb-1"><p className="opacity-70">Total Staff : <span className="font-bold text-xl ">{staffCount}</span></p> <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><UsersRound className="h-6 w-6 " /></div></span>
 
                     <div className="staff flex flex-col items-center gap-1.5 justify-between pb-3">
-                        <span className="flex flex-row justify-between  h-6 w-70 pl-2"><p className="font-semibold text-[22px]">Active : </p> <p className="text-xl font-bold pr-5">97</p></span>
-                        <span className="flex flex-row justify-between  h-6 w-70 pl-2"><p className="font-semibold text-[22px]">Ousted<span className="font-semibold text-[#d51617] text-xl">/</span>Supended : </p> <p className="text-xl font-bold pr-5 text-[#d51617]">20</p></span>
+                        <span className="flex flex-row justify-between  h-6 w-70 pl-2"><p className="font-semibold text-[22px]">Active : </p> <p className="text-xl font-bold pr-5">{activestaff}</p></span>
+                        <span className="flex flex-row justify-between  h-6 w-70 pl-2"><p className="font-semibold text-[22px]">Ousted<span className="font-semibold text-[#d51617] text-xl">/</span>Supended : </p> <p className="text-xl font-bold pr-5 text-[#d51617]">{inactivestaff}</p></span>
                     </div>
 
-                    <div className="flex flex-row justify-between items-center"><span className="opacity-70 text-xs flex flex-row items-center gap-1">Pending Invites : <span className="flex flex-row items-center text-[14px] font-bold ">23</span></span></div>
+                    <div className="flex flex-row justify-between items-center"><span className="opacity-70 text-xs flex flex-row items-center gap-1">Pending Invites : <span className="flex flex-row items-center text-[14px] font-bold ">{invitedStaff}</span></span></div>
                 </div>
                 {/* Menu Audits */}
                 <div className="flex flex-col h-[160px] rounded-2xl bg-white p-5  ">
-                    <span className="flex flex-row justify-between items-center pb-0.5"><p className="opacity-70">Listed Menu Items : <span className="font-bold text-xl ">31</span></p> <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><img src="/menu.png" className="h-6 w-6 " alt="menu" /></div></span>
+                    <span className="flex flex-row justify-between items-center pb-0.5"><p className="opacity-70">Listed Menu Items : <span className="font-bold text-xl ">{totalMenuItems}</span></p> <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><img src="/menu.png" className="h-6 w-6 " alt="menu" /></div></span>
                     <div className="in-serving items-center justify-between flex flex-row">
                         <div className="flex flex-col gap-0 pb-[2px]">
                             <p className="text-3xl font-bold">In <span className="bg-amber-200 h-4 w-24 text-xl px-3 py-0.5 mr-2 ml-1 rounded-2xl">cooking</span> <br />Serving</p>
                         </div>
                         <div className="in-servingcount">
-                            <p className="text-6xl font-semibold pr-7">29</p>
+                            <p className="text-6xl font-semibold pr-7">{servingMenuItems}</p>
                         </div>
                     </div>
 
-                    <div className="flex flex-row justify-between items-center pb"><span className="opacity-70 text-xs flex flex-row items-center gap-1">New Dishes Listings : <span className="flex flex-row items-center text-[14px] font-bold ">3</span></span></div>
+                    <div className="flex flex-row justify-between items-center pb"><span className="opacity-70 text-xs flex flex-row items-center gap-1">New Dishes Listings : <span className="flex flex-row items-center text-[14px] font-bold ">{newDishListings}</span></span></div>
 
                 </div>
 
@@ -266,10 +318,17 @@ const AdminDashboard = () => {
                     </div>
                 </div>
                 <div className="flex min-h-0 flex-col gap-5 lg:col-span-4">
-                    <div className="min-h-[60px] flex flex-row items-center justify-between shrink-0 rounded-2xl bg-white  p-2">
-                        <div className="flex flex-row items-center justify-between bg-gray-100 rounded-xl flex-1 p-2">
-                            <div className="day flex flex-row gap-2 text-[18px] font-semibold items-center"> <CalendarDays className="h-8 w-8" /> 11 March,Thursday<span className="pb-3 pr-2 pl-0"><ChevronDown /></span></div>
-                            <div className="time flex flex-row gap-2 text-[18px] pr-3 font-bold items-center"> <img src="/clock.png" className="h-8 w-8" /> 8 : 22</div>
+                    <div className="min-h-[60px] flex flex-row items-center justify-between shrink-0 rounded-2xl bg-white p-2">
+                        <div className="flex flex-1 flex-row items-center justify-between gap-2 rounded-xl bg-gray-100 p-2">
+                            <div className="day flex min-w-0 flex-row items-center gap-2 text-base font-semibold">
+                                <CalendarDays className="h-6 w-6 shrink-0" />
+                                <span className="truncate">{formattedDate}</span>
+                                <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
+                            </div>
+                            <div className="time flex shrink-0 flex-row items-center gap-2 pr-2 text-base font-bold tabular-nums">
+                                <img src="/clock.png" alt="Clock" className="h-7 w-7 shrink-0" />
+                                <span>{formattedTime}</span>
+                            </div>
                         </div>
                     </div>
                     <div className="min-h-[340px] flex-1 rounded-2xl bg-white p-5"></div>

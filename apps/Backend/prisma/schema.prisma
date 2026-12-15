@@ -92,6 +92,7 @@ model MenuItem {
   isVeg       VegNonveg
   isDeleted   Boolean   @default(false)
   isAvailable Boolean   @default(true) //controlled by chef 
+  newListing  Boolean   @default(false) //new dish introduced by kitchen
   categoryId  Int
   hotel       Hotel     @relation(fields: [hotelId], references: [id])
   hotelId     Int

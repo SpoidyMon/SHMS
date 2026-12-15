@@ -5,6 +5,7 @@ import menuController  from "../controller/menu.controller.js";
 
 const menuRouter = express.Router();
 
+menuRouter.get("/", reqAuth, reqRole("ADMIN", "SUPERVISOR", "MANAGER", "CHEF", "WAITER"), menuController.listMenuItems);
 menuRouter.post("/createItem", reqAuth, reqRole("ADMIN", "MANAGER"), menuController.createMenuItem);
 menuRouter.post("/deleteItem/:id", reqAuth, reqRole("ADMIN", "MANAGER"), menuController.deleteMenuItem);
 menuRouter.put("/editItem/:id", reqAuth, reqRole("ADMIN", "MANAGER"), menuController.editMenuitem);
