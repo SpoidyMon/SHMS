@@ -960,6 +960,102 @@ const getHotelAuditLogs = async (req, res) => {
 };
 
 
+const getOwnerHotelAuditLogs = async (req, res) => {
+    try {
+        const ownerId = getOwnerId(req);
+        if (!ownerId) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required"
+            });
+        }
+
+        if (req.params?.ownerId !== undefined) {
+            const paramOwnerId = parsePositiveInt(req.params.ownerId);
+            if (!paramOwnerId) {
+                return res.status(400).json({
+                    success: false,
+                    message: "A valid owner ID is required"
+                });
+            }
+            if (paramOwnerId !== ownerId) {
+                return res.status(403).json({
+                    success: false,
+                    message: "You do not have access to another owner's audit logs"
+                });
+            }
+        }
+
+        const page = parsePositiveInt(req.query?.page) || 1;
+        const rawLimit = parsePositiveInt(req.query?.limit) || 50;
+        const limit = Math.min(rawLimit, 100);
+        const skip = (page - 1) * limit;
+
+        const where = {
+            hotel: {
+                ownerId
+            }
+        };
+
+        const filterHotelId = parsePositiveInt(req.query?.hotelId);
+        if (filterHotelId) {
+            where.hotelId = filterHotelId;
+        }
+        if (typeof req.query?.entityType === "string" && req.query.entityType.trim()) {
+            where.entityType = req.query.entityType.trim();
+        }
+        if (typeof req.query?.action === "string" && req.query.action.trim()) {
+            where.action = req.query.action.trim();
+        }
+        const actorId = parsePositiveInt(req.query?.actorId);
+        if (actorId) {
+            where.actorId = actorId;
+        }
+
+        const [total, logs] = await Promise.all([
+            Prisma.auditlog.count({ where }),
+            Prisma.auditlog.findMany({
+                where,
+                orderBy: { createdAt: "desc" },
+                skip,
+                take: limit,
+                include: {
+                    actor: {
+                        select: {
+                            id: true,
+                            username: true,
+                            email: true,
+                            role: true
+                        }
+                    },
+                    hotel: {
+                        select: {
+                            id: true,
+                            name: true
+                        }
+                    }
+                }
+            })
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            ownerId,
+            page,
+            limit,
+            total,
+            logs
+        });
+    } catch (error) {
+        console.error("Get owner hotel audit logs error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch audit logs for owned hotels"
+        });
+    }
+};
+
+
 //staff actions 
 
 const createStaffMember = async (req, res) => {
@@ -1543,6 +1639,7 @@ const adminController = {
     deactivateHotelStaff,
     deleteHotelStaff,
     getHotelAuditLogs,
+    getOwnerHotelAuditLogs,
     createStaffMember,
     resendInvitaionEmail,
     listallstaff,

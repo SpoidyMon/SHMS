@@ -8,7 +8,7 @@ export const NAV = {
                 { label: "staff", to: "/admin/staff", icon: Users },
                 { label: "Menu", to: "/admin/menu", icon: UtensilsCrossed },
                 { label: "Tables & QR", to: "/admin/tables", icon: QrCode },
-                { label: "Audit Logs", to: "/admin/audit", icon: ScrollText },
+                { label: "Audit Logs", to: "/adwmin/audit", icon: ScrollText },
             ]
         },
         {

@@ -37,6 +37,7 @@ adminRouter.delete("/delete-staff", adminController.deleteStaff);
 // Hotel routes
 adminRouter.post("/hotels", reqAuth, reqRole("ADMIN"), adminController.createHotel);
 adminRouter.get("/hotels", reqAuth, reqRole("ADMIN"), adminController.getAllOwnedHotels);
+adminRouter.get("/hotels/audit-logs", reqAuth, reqRole("ADMIN"), adminController.getOwnerHotelAuditLogs);
 adminRouter.get(
     "/hotels/:hotelId",
     reqAuth,

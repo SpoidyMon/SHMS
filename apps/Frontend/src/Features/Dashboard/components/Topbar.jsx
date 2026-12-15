@@ -41,7 +41,7 @@ const Topbar = ({ onMenuClick }) => {
             </div>
             <div className="flex  items-center gap-3 text-sm ">
                 <div className="notify p-1.5 rounded-2xl bg-[#d51617] mr-2">
-                    <Bell className="bg-[#d51617] text-white " onClick={() => {
+                    <Bell className="bg-[#d51617] text-white h-4 w-4" onClick={() => {
                         navigate("/notifications")
                     }} />
                 </div>
@@ -58,7 +58,7 @@ const Topbar = ({ onMenuClick }) => {
                 {/* <div className="info flex flex-col items-center align-top">
                     <h3>{user.username}</h3>
                 </div> */}
-                {/* <span className="hidden sm:block">{user?.username ?? user?.email}</span>
+                {/* <span className="hidden sm:block">{user?.username ?? user?.email}<h/span>
                 <button onClick={onLogout} className="flex items-center gap-1 rounded-lg px-3 py-1.5 hover:bg-gray-100">
                     <LogOut size={16} /> Logout
                 </button> */}
