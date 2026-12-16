@@ -98,6 +98,56 @@ export async function getOwnedHotels() {
     }
 }
 
+export async function createHotelStaff(hotelId, { username, email, mobileNo, role }) {
+    try {
+        const response = await api.post(`/api/admin/hotels/${hotelId}/staff`, { username, email, mobileNo, role })
+        return response.data
+    } catch (error) {
+        console.log("Error in api createHotelStaff " + error)
+        throw error
+    }
+}
+
+export async function updateHotelStaff(hotelId, staffId, updateData) {
+    try {
+        const response = await api.patch(`/api/admin/hotels/${hotelId}/staff/${staffId}`, updateData)
+        return response.data
+    } catch (error) {
+        console.log("Error in api updateHotelStaff " + error)
+        throw error
+    }
+}
+
+export async function deactivateHotelStaff(hotelId, staffId) {
+    try {
+        const response = await api.patch(`/api/admin/hotels/${hotelId}/staff/${staffId}/deactivate`)
+        return response.data
+    } catch (error) {
+        console.log("Error in api deactivateHotelStaff " + error)
+        throw error
+    }
+}
+
+export async function deleteHotelStaff(hotelId, staffId) {
+    try {
+        const response = await api.delete(`/api/admin/hotels/${hotelId}/staff/${staffId}`)
+        return response.data
+    } catch (error) {
+        console.log("Error in api deleteHotelStaff " + error)
+        throw error
+    }
+}
+
+export async function resendInviteEmail(email) {
+    try {
+        const response = await api.post("/api/admin/resend-inviteEmail", { email })
+        return response.data
+    } catch (error) {
+        console.log("Error in api resendInviteEmail " + error)
+        throw error
+    }
+}
+
 export async function listHotelStaff(hotelId) {
     try {
         const response = await api.get(`/api/admin/hotels/${hotelId}/staff`)
