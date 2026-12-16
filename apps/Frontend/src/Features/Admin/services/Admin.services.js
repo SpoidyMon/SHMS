@@ -87,3 +87,23 @@ export async function listMenuItems(hotelId) {
         throw error
     }
 }
+
+export async function getOwnedHotels() {
+    try {
+        const response = await api.get("/api/admin/hotels")
+        return response.data
+    } catch (error) {
+        console.log("Error in api getOwnedHotels " + error)
+        throw error
+    }
+}
+
+export async function listHotelStaff(hotelId) {
+    try {
+        const response = await api.get(`/api/admin/hotels/${hotelId}/staff`)
+        return response.data
+    } catch (error) {
+        console.log("Error in api listHotelStaff " + error)
+        throw error
+    }
+}

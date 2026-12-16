@@ -27,7 +27,7 @@ const Topbar = ({ onMenuClick }) => {
     }
 
     return (
-        <header className="flex h-14 shrink-0 items-center justify-between rounded-2xl bg-white px-4">
+        <header className="flex h-14 shrink-0 items-center justify-between rounded-2xl bg-white px-4 shadow-sm">
             <div className="flex items-center gap-3">
                 <button className="md:hidden" onClick={onMenuClick}><Menu size={20} /></button>
                 <h1 className="text-lg font-semibold">{title}</h1>

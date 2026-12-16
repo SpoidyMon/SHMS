@@ -5,10 +5,10 @@ export const NAV = {
         {
             Menu: [
                 { label: "Dashboard", to: "/admin/dashboard", icon: LayoutDashboard },
-                { label: "staff", to: "/admin/staff", icon: Users },
+                { label: "Staff Overview", to: "/admin/staff", icon: Users },
                 { label: "Menu", to: "/admin/menu", icon: UtensilsCrossed },
                 { label: "Tables & QR", to: "/admin/tables", icon: QrCode },
-                { label: "Audit Logs", to: "/adwmin/audit", icon: ScrollText },
+                { label: "Audit Logs", to: "/admin/audit", icon: ScrollText },
             ]
         },
         {

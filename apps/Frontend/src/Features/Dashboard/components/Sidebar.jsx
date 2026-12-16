@@ -28,7 +28,7 @@ const Sidebar = ({ open, onClose }) => {
         <>
             {
                 open && <div className="fixed inset-0 z-30 bg-black/40 md:hidden " onClick={onClose} />}
-            <aside className={`fixed inset-y-0 left-0 z-40 flex h-full w-60 flex-col rounded-2xl bg-white transition-transform md:static md:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}>
+            <aside className={`fixed inset-y-0 left-0 z-40 flex h-full w-60 flex-col rounded-2xl bg-white shadow-sm transition-transform md:static md:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}>
                 <div className="flex h-14 shrink-0 px-4 flex-row items-center justify-between ">
 
                     <h2 className="font-semibold text-base items-center justify-between flex flex-row p-0 mt-1"><img src="/spidy_Logo.png" className="h-10 w-16 ml-1" alt="" />{user?.role}</h2>

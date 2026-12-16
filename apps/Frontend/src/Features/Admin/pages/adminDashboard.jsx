@@ -152,7 +152,7 @@ const AdminDashboard = () => {
         <div className="flex min-h-full flex-col gap-5">
             <div className="statics-card grid shrink-0 grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
                 {/* //tables stat */}
-                <div className="flex flex-col justify-between h-[160px] rounded-2xl bg-white p-5 ">
+                <div className="flex flex-col justify-between h-[160px] rounded-2xl bg-white p-5 shadow-sm">
                     <span className="flex flex-row justify-between items-center pb-1"><p className="opacity-70">Total Tables : <span className="font-bold text-xl ">{totaltables}</span></p> <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><img src="/table.png" className="h-6 w-6 " alt="Tables" /></div></span>
                     <div className="flex flex-col gap-2 pb-1">
                         <div className="occupancy flex flex-col gap-2 pb-2">
@@ -177,7 +177,7 @@ const AdminDashboard = () => {
                     <div className="flex flex-row justify-between items-center"><span className="opacity-70 text-xs flex flex-row items-center gap-1">Tables Reserved : <span className="flex flex-row items-center text-[14px] font-bold ">{reservedTables}</span></span></div>
                 </div>
                 {/* staff stat */}
-                <div className="flex flex-col h-[160px] rounded-2xl bg-white p-5  ">
+                <div className="flex flex-col h-[160px] rounded-2xl bg-white p-5 shadow-sm">
                     <span className="flex flex-row justify-between items-center pb-1"><p className="opacity-70">Total Staff : <span className="font-bold text-xl ">{staffCount}</span></p> <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><UsersRound className="h-6 w-6 " /></div></span>
 
                     <div className="staff flex flex-col items-center gap-1.5 justify-between pb-3">
@@ -188,7 +188,7 @@ const AdminDashboard = () => {
                     <div className="flex flex-row justify-between items-center"><span className="opacity-70 text-xs flex flex-row items-center gap-1">Pending Invites : <span className="flex flex-row items-center text-[14px] font-bold ">{invitedStaff}</span></span></div>
                 </div>
                 {/* Menu Audits */}
-                <div className="flex flex-col h-[160px] rounded-2xl bg-white p-5  ">
+                <div className="flex flex-col h-[160px] rounded-2xl bg-white p-5 shadow-sm">
                     <span className="flex flex-row justify-between items-center pb-0.5"><p className="opacity-70">Listed Menu Items : <span className="font-bold text-xl ">{totalMenuItems}</span></p> <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><img src="/menu.png" className="h-6 w-6 " alt="menu" /></div></span>
                     <div className="in-serving items-center justify-between flex flex-row">
                         <div className="flex flex-col gap-0 pb-[2px]">
@@ -204,7 +204,7 @@ const AdminDashboard = () => {
                 </div>
 
                 {/* Revenue */}
-                <div className="flex flex-col h-[160px] rounded-2xl bg-white p-5 ">
+                <div className="flex flex-col h-[160px] rounded-2xl bg-white p-5 shadow-sm">
                     <span className="flex flex-row justify-between items-center"><p className="opacity-70">Total Revenue</p>  <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><IndianRupee className="h-5 w-5 " /></div></span>
                     <div className="crnt-revenue items-center  h-[70px] w-[250px]">
                         <span className="flex flex-row items-start"> <IndianRupee className="h-20 w-8 pb-4  " /><p className="text-[45px] font-[550] pb-3"> 8,22,000</p></span>
@@ -217,7 +217,7 @@ const AdminDashboard = () => {
             <div className="stat-container2 grid min-h-0 flex-1 grid-cols-1 gap-5 lg:grid-cols-12">
                 <div className="flex min-h-0 flex-col gap-5 lg:col-span-8">
 
-                    <div className="hotel-list shrink-0 rounded-2xl bg-white p-2">
+                    <div className="hotel-list shrink-0 rounded-2xl bg-white p-2 shadow-sm">
                         <div className="flex flex-row min-h-[50px] items-center  justify-between p-2 bg-gray-100 rounded-2xl px-4 pr-5 ">
                             <div className="flex flex-col items-start justify-between py-1">
                                 <p className="text-xl font-semibold">Action Logs </p>
@@ -254,7 +254,7 @@ const AdminDashboard = () => {
 
                     {/* //logs */}
 
-                    <div className="hotel-list flex min-h-[340px] max-h-[460px] flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white p-4">
+                    <div className="hotel-list flex min-h-[340px] max-h-[460px] flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
                         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
                             <div className="sticky top-0 z-10 grid w-full grid-cols-[minmax(0,0.75fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,0.95fr)_minmax(0,1.15fr)] items-center gap-2 rounded-xl bg-gray-100 px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">
                                 <p className="truncate">Entity ID</p>
@@ -318,7 +318,7 @@ const AdminDashboard = () => {
                     </div>
                 </div>
                 <div className="flex min-h-0 flex-col gap-5 lg:col-span-4">
-                    <div className="min-h-[60px] flex flex-row items-center justify-between shrink-0 rounded-2xl bg-white p-2">
+                    <div className="min-h-[60px] flex flex-row items-center justify-between shrink-0 rounded-2xl bg-white p-2 shadow-sm">
                         <div className="flex flex-1 flex-row items-center justify-between gap-2 rounded-xl bg-gray-100 p-2">
                             <div className="day flex min-w-0 flex-row items-center gap-2 text-base font-semibold">
                                 <CalendarDays className="h-6 w-6 shrink-0" />
@@ -331,7 +331,7 @@ const AdminDashboard = () => {
                             </div>
                         </div>
                     </div>
-                    <div className="min-h-[340px] flex-1 rounded-2xl bg-white p-5"></div>
+                    <div className="min-h-[340px] flex-1 rounded-2xl bg-white p-5 shadow-sm"></div>
                 </div>
             </div>
         </div>

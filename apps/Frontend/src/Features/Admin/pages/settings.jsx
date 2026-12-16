@@ -1,11 +1,11 @@
+import React from 'react'
 
-
-const settings = () => {
+const Settings = () => {
     return (
-        <div className='rounded-xl bg-white p-6'>
-            Settings Page
+        <div>
+            Settings
         </div>
     )
 }
 
-export default settings
+export default Settings

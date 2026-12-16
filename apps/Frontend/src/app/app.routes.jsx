@@ -26,6 +26,10 @@ import MenuPage from "../features/Admin/pages/MenuPage"
 import TablesPage from "../features/Admin/pages/TablesPage"
 import AuditPage from "../features/Admin/pages/AuditPage"
 import SettingsPage from "../features/Admin/pages/settings"
+import Billings from "../features/Admin/pages/Billings"
+import Reports from "../features/Admin/pages/Reports"
+import HelpnSupport from "../features/Admin/pages/HelpnSupport"
+
 
 //manager pages 
 import ManagerDashboard from "../features/Manager/pages/ManagerDashboard"
@@ -87,6 +91,7 @@ export const router = createBrowserRouter([
         path: "/set-password",
         element: <SetPassword />
     },
+    
 
     //Admin Routes 
     {
@@ -103,6 +108,9 @@ export const router = createBrowserRouter([
                     { path: "tables", element: <TablesPage /> },
                     { path: "audit", element: <AuditPage /> },
                     { path: "settings", element: <SettingsPage /> },
+                    { path: "reports", element: <Reports /> },
+                    { path: "billings", element: <Billings /> },
+                    { path: "helpSup", element: <HelpnSupport /> },
                 ],
             },
         ],

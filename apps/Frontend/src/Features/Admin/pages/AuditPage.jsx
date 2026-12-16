@@ -3,7 +3,7 @@
 const AuditPage = () => {
     return (
         <div className='rounded-xl bg-white p-6'>
-            Settings Page
+            Audit Page
         </div>
     )
 }
