@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { ChevronDown } from "lucide-react"
+import { ChevronDown, Search } from "lucide-react"
 import useAuth from "../../Auth/hooks/useAuth"
 import { getOwnedHotels, listMenuItems } from "../services/Admin.services"
 
@@ -13,6 +13,54 @@ const MenuPage = () => {
 
     const [selectedHotelId, setSelectedHotelId] = useState("ALL")
     const [refreshKey, setRefreshKey] = useState(0)
+
+    const [searchQuery, setSearchQuery] = useState("")
+    const [selectedCategories, setSelectedCategories] = useState([])
+    const [selectedPriceRange, setSelectedPriceRange] = useState("ALL")
+    const [selectedDietary, setSelectedDietary] = useState("ALL")
+    const [selectedAvailability, setSelectedAvailability] = useState("ALL")
+
+    const categoryNames = Array.from(new Set(menuList.map((item) => item.category?.name).filter(Boolean))).sort()
+    const filters = [
+        {
+            title: "Category",
+            type: "multi",
+            options: [
+                { label: "ALL", value: "ALL" },
+                ...categoryNames.map((name) => ({ label: name, value: name }))
+            ]
+        },
+        {
+            title: "Dietary",
+            type: "single",
+            options: [
+                { label: "All", value: "ALL" },
+                { label: "Veg", value: "VEG" },
+                { label: "Non-Veg", value: "NONVEG" },
+            ],
+        },
+        {
+            title: "Price Range",
+            type: "single",
+            options: [
+                { label: "All", value: "ALL" },
+                { label: "Under ₹100", value: "UNDER_100" },
+                { label: "₹100 - ₹200", value: "100_200" },
+                { label: "₹200 - ₹300", value: "200_300" },
+                { label: "Above ₹300", value: "ABOVE_300" },
+            ],
+        },
+        {
+            title: "Availability",
+            type: "single",
+            options: [
+                { label: "All", value: "ALL" },
+                { label: "Available", value: "AVAILABLE" },
+                { label: "Unavailable", value: "UNAVAILABLE" },
+                { label: "New Listings", value: "NEW" },
+            ],
+        },
+    ]
 
     useEffect(() => {
         let active = true;
@@ -32,6 +80,82 @@ const MenuPage = () => {
             active = false
         }
     }, [])
+
+    const [isOpen, setIsOpen] = useState(() => ({
+        Category: true,
+        Dietary: true,
+        "Price Range": false,
+        Availability: false
+    }))
+
+    const toggleCategory = (value) => {
+        if (value === "ALL") {
+            setSelectedCategories([])
+            return
+        }
+        setSelectedCategories((prev) =>
+            prev.includes(value) ? prev.filter((c) => c !== value) : [...prev, value]
+        )
+    }
+
+
+    const clearAllFilters = () => {
+        setSelectedHotelId("ALL")
+        setSearchQuery("")
+        setSelectedCategories([])
+        setSelectedDietary("ALL")
+        setSelectedPriceRange("ALL")
+        setSelectedAvailability("ALL")
+    }
+
+
+
+    const normalizedQuery = searchQuery.trim().toLowerCase()
+
+
+    const hasActiveFilters =
+        selectedHotelId !== "ALL" ||
+        searchQuery.trim() !== "" ||
+        selectedCategories.length > 0 ||
+        selectedDietary !== "ALL" ||
+        selectedPriceRange !== "ALL" ||
+        selectedAvailability !== "ALL"
+
+
+    // validates the search query    
+    const filteredMenuList = menuList.filter((item) => {
+        const priceInRupees = item.price / 100
+        // price is not in model yet
+
+        const matchesSearch = !normalizedQuery || (item.name ?? "").toLowerCase().includes(normalizedQuery)
+            || (item.description ?? "").toLowerCase().includes(normalizedQuery)
+            || (item.category?.name ?? "").toLowerCase().includes(normalizedQuery)
+
+        const matchesCatgory = selectedCategories.length === 0 || selectedCategories.includes(item.category?.name)
+
+        const matchesDietary = selectedDietary === "ALL" || item.isVeg === selectedDietary
+
+        const matchesPrice =
+            selectedPriceRange === "ALL" ||
+            (selectedPriceRange === "UNDER_100" && priceInRupees < 100) ||
+            (selectedPriceRange === "100_200" && priceInRupees >= 100 && priceInRupees <= 200) ||
+            (selectedPriceRange === "200_300" && priceInRupees > 200 && priceInRupees <= 300) ||
+            (selectedPriceRange === "ABOVE_300" && priceInRupees > 300)
+
+        const matchesAvailability =
+            selectedAvailability === "ALL" ||
+            (selectedAvailability === "AVAILABLE" && item.isAvailable) ||
+            (selectedAvailability === "UNAVAILABLE" && !item.isAvailable) ||
+            (selectedAvailability === "NEW" && item.newListing)
+
+        return (
+            matchesSearch &&
+            matchesCatgory &&
+            matchesDietary &&
+            matchesPrice &&
+            matchesAvailability
+        )
+    })
 
     useEffect(() => {
         let active = true;
@@ -58,123 +182,132 @@ const MenuPage = () => {
     }, [selectedHotelId, refreshKey])
 
 
-    const filters = [
-        {
-            title: "Category",
-            options: [
-                { label: "All" },
-                { label: "Pasta" },
-                { label: "Chicken" },
-                { label: "Burgers" },
-                { label: "Bakery" },
-                { label: "Noodles" },
-                { label: "Rice" },
-                { label: "Seafood" },
-                { label: "Desserts" },
-                { label: "Pizza" },
-                { label: "Beverages" },
-                { label: "Others" },
-            ],
-        },
-        {
-            title: "Meal Times",
-            options: [
-                { label: "All" },
-                { label: "Snack" },
-                { label: "Dinner" },
-                { label: "Breakfast" },
-                { label: "Lunch" },
-            ],
-        },
-        {
-            title: "Price Range",
-            options: [
-                { label: "All" },
-                { label: "₹50 - ₹100" },
-                { label: "₹100 - ₹200" },
-                { label: "₹200 - ₹300" },
-                { label: "Above ₹300" },
-            ],
-        },
-        {
-            title: "Rating",
-            options: [
-                { label: "5", stars: "★★★★★" },
-                { label: "4", stars: "★★★★" },
-                { label: "3", stars: "★★★" },
-                { label: "2", stars: "★★" },
-                { label: "1", stars: "★" },
-            ],
-        },
-    ]
-    const [isOpen, setIsOpen] = useState(() =>
-        Object.fromEntries(filters.map((filter) => [filter.title, false]))
-    );
 
 
 
     return (
         <div className='Menu-container flex h-full flex-col'>
-            <div className="d"></div>
             <div className="main-Container flex min-h-0 flex-1 flex-row items-stretch justify-between gap-4">
-                <div className="flex h-full w-2/10 flex-col items-center rounded-xl bg-white p-2.5 gap-3">
-                    <div className="title p-2 text-xl font-semibold text-left w-full pl-4 bg-gray-100/80 rounded-lg">Filter</div>
-                    <div className="filter-container min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex flex-col bg-gray-100 w-full rounded-lg">
-                        {filters.map((filter) => (
-                            <div key={filter.title} className="border-b p-4 border-gray-400">
+                <div className="flex h-full w-64 shrink-0 flex-col items-center gap-3 rounded-xl bg-white p-2.5">
+                    <div className="flex w-full items-center justify-between rounded-lg bg-gray-100/80 px-3 py-2">
+                        <span className="text-lg font-semibold text-gray-900">Filter</span>
+                        {
+                            hasActiveFilters && (
                                 <button
                                     type="button"
-                                    onClick={() => setIsOpen((prev) => ({
-                                        ...prev,
-                                        [filter.title]: !prev[filter.title]
-                                    }))}
-                                    className="w-full flex justify-between items-center"
+                                    onClick={clearAllFilters}
+                                    className="text-xs font-semibold text-[#d42e2e] hover:underline"
+                                >Reset</button>
+                            )
+                        }
+
+                    </div>
+                    <div className="flex w-full flex-col gap-2 rounded-lg bg-gray-100 p-2.5">
+                        <select
+                            aria-label="Filter by hotel"
+                            value={selectedHotelId}
+                            onChange={(e) => {
+                                setSelectedHotelId(e.target.value)
+                                setSelectedCategories([])
+                            }}
+                            className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2.5 text-sm font-medium text-gray-700 focus:border-[#d42e2e] focus:outline-none"
+                        >
+                            <option value="ALL">All Properties</option>
+                            {hotels.map((hotel) => (
+                                <option key={hotel.id} value={String(hotel.id)}>
+                                    {hotel.name}
+                                </option>
+                            ))}
+                        </select>
+                        <div className="relative">
+                            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Search dish or category..."
+                                className="h-9 w-full rounded-lg border border-gray-200 bg-white pl-8 pr-2.5 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#d42e2e] focus:outline-none"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="filter-container flex min-h-0 w-full flex-1 flex-col overflow-y-auto rounded-lg bg-gray-100 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                        {filters.map((filter) => (
+                            <div className="border-b border-gray-300 p-3.5 last:border-b-0" key={filter.title}>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setIsOpen((prev) => ({
+                                            ...prev,
+                                            [filter.title]: !prev[filter.title]
+                                        }))
+                                    }
+                                    className="flex w-full items-center justify-between text-sm font-semibold text-gray-800"
                                 >
-                                    <h3>{filter.title}</h3>
+                                    <span>{filter.title}</span>
                                     <ChevronDown
-                                        size={20}
-                                        className={`transition-transform duration-300 ${isOpen[filter.title] ? "rotate-180" : ""
+                                        size={18}
+                                        className={`transition-transform duration-200 ${isOpen[filter.title] ? "rotate-180" : ""
                                             }`}
                                     />
                                 </button>
-                                {isOpen[filter.title] && (
-                                    <div
-                                        className={`mt-3 grid gap-y-3 ${filter.title === "Rating" ? "grid-cols-1" : "grid-cols-2"
-                                            }`}
-                                    >
-                                        {filter.options.map((option) => (
-                                            <label
-                                                key={option.label}
-                                                className="flex cursor-pointer items-center gap-1.5"
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    className="size-4 shrink-0 rounded accent-amber-500 cursor-pointer"
-                                                />
 
-                                                {option.stars ? (
-                                                    <div className="flex items-center gap-1.5">
-                                                        <span className="text-xl leading-none tracking-widest text-yellow-400">
-                                                            {option.stars}
-                                                        </span>
-                                                        <span className="text-sm font-medium text-gray-800">
-                                                            {option.label}
-                                                        </span>
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-sm text-gray-800">{option.label}</span>
-                                                )}
-                                            </label>
-                                        ))}
+                                {isOpen[filter.title] && (
+                                    <div className="mt-2.5 flex flex-col gap-2">
+                                        {filter.options.map((option) => {
+                                            const checked =
+                                                filter.title === "Category"
+                                                    ? option.value === "ALL"
+                                                        ? selectedCategories.length === 0
+                                                        : selectedCategories.includes(option.value)
+                                                    : filter.title === "Dietary"
+                                                        ? selectedDietary === option.value
+                                                        : filter.title === "Price Range"
+                                                            ? selectedPriceRange === option.value
+                                                            : selectedAvailability === option.value
+
+
+                                            const handleSelect = () => {
+                                                if (filter.title === "Category")
+                                                    toggleCategory(option.value)
+                                                else if (filter.title === "Dietary")
+                                                    setSelectedDietary(option.value)
+                                                else if (filter.title === "Price Range")
+                                                    setSelectedPriceRange(option.value)
+                                                else setSelectedAvailability(option.value)
+                                            }
+
+                                            return (
+                                                <label
+                                                    key={option.value}
+                                                    className="flex cursor-pointer items-center gap-2 text-sm text-gray-700"
+                                                >
+                                                    <input
+                                                        type={filter.type === "multi" ? "checkbox" : "radio"}
+                                                        name={filter.type === "single" ? filter.title : undefined }
+                                                        checked={checked}
+                                                        onChange={handleSelect}
+                                                        className="size-4 shrink-0 cursor-pointer accent-[#d42e2e]"
+                                                    />
+                                                    <span className="truncate">{option.label}</span>
+
+                                                </label>
+                                            )
+
+                                        })}
+
                                     </div>
                                 )}
                             </div>
                         ))}
                     </div>
+
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col rounded-xl bg-white p-2.5 gap-3">
                     <div className="header flex w-full shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-100/80 px-4 py-2">
-                        <h2 className="text-xl font-semibold text-gray-900">Menu Items</h2>
+                        <h2 className="text-xl font-semibold text-gray-900">
+                            Menu Items <span className="text-sm font-normal text-gray-500">({filteredMenuList.length})</span>
+                        </h2>
                         <div className="flex flex-wrap items-center gap-2.5">
                             <button
                                 type="button"
@@ -205,13 +338,15 @@ const MenuPage = () => {
                             <div className="flex h-full min-h-[200px] items-center justify-center text-sm text-red-600">
                                 {error}
                             </div>
-                        ) : menuList.length === 0 ? (
+                        ) : filteredMenuList.length === 0 ? (
                             <div className="flex h-full min-h-[200px] items-center justify-center text-sm text-gray-500">
-                                No menu items found.
+                                {menuList.length === 0
+                                    ? "No menu items found."
+                                    : "No menu items match your filters."}
                             </div>
                         ) : (
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                                {menuList.map((item) => (
+                                {filteredMenuList.map((item) => (
                                     <div
                                         key={item.id}
                                         className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm"
@@ -227,11 +362,10 @@ const MenuPage = () => {
                                                 className="h-full w-full object-cover object-center"
                                             />
                                             <span
-                                                className={`absolute left-2.5 top-2.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                                                    item.isVeg === "VEG"
-                                                        ? "bg-emerald-100 text-emerald-700"
-                                                        : "bg-rose-100 text-rose-700"
-                                                }`}
+                                                className={`absolute left-2.5 top-2.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${item.isVeg === "VEG"
+                                                    ? "bg-emerald-100 text-emerald-700"
+                                                    : "bg-rose-100 text-rose-700"
+                                                    }`}
                                             >
                                                 {item.isVeg === "VEG" ? "VEG" : "NON-VEG"}
                                             </span>
@@ -266,9 +400,8 @@ const MenuPage = () => {
                                             <div className="mt-3">
                                                 <div className="flex items-center justify-between">
                                                     <span
-                                                        className={`text-xs font-semibold ${
-                                                            item.isAvailable ? "text-emerald-600" : "text-gray-400"
-                                                        }`}
+                                                        className={`text-xs font-semibold ${item.isAvailable ? "text-emerald-600" : "text-gray-400"
+                                                            }`}
                                                     >
                                                         {item.isAvailable ? "Available" : "Out of stock"}
                                                     </span>
