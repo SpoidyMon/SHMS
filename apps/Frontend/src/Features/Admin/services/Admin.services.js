@@ -157,3 +157,66 @@ export async function listHotelStaff(hotelId) {
         throw error
     }
 }
+
+//menu 
+
+export async function createMenuItem(payload) {
+    try {
+        const response = await api.post(`/api/menu/createItem`, payload)
+        return response.data
+    } catch (error) {
+        console.log("Error in api create Menu Item " + error)
+        throw error
+    }
+}
+
+
+export async function editMenuItem(id, payload) {
+    try {
+        const response = await api.put(`/api/menu/editItem/${id}`, payload)
+        return response.data
+    } catch (error) {
+        console.log("Error in api Edit Menu Item " + error)
+        throw error
+    }
+}
+
+
+export async function toggleMenuAvailbility(id) {
+    try {
+        const response = await api.patch(`/api/menu/toggleIsAvail/${id}`)
+        return response.data
+    } catch (error) {
+        console.log("Error in api toggleMenuAvailbility " + error)
+        throw error
+    }
+}
+
+
+export async function deleteMenuItem(id) {
+    try {
+        const response = await api.post(`/api/menu/deleteItem/${id}`)
+        return response.data
+    } catch (error) {
+        console.log("Error in api deleteMenuItem " + error)
+        throw error
+    }
+}
+
+
+export async function listHotelCategories(hotelId, includeInactive = false) {
+    try {
+        const response = await api.get(`/api/admin/hotels/${hotelId}/categories`, {
+            params: includeInactive ? { includeInactive: true } : undefined
+        })
+        return response.data
+    } catch (error) {
+        console.log("Error in api listHotelCategories " + error)
+        throw error
+    }
+}
+
+
+
+
+

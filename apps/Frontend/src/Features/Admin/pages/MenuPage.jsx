@@ -19,6 +19,7 @@ const MenuPage = () => {
     const [selectedPriceRange, setSelectedPriceRange] = useState("ALL")
     const [selectedDietary, setSelectedDietary] = useState("ALL")
     const [selectedAvailability, setSelectedAvailability] = useState("ALL")
+    const [panelMode, setPanelMode] = useState("idle") //idle/add/edit/new suggestion
 
     const categoryNames = Array.from(new Set(menuList.map((item) => item.category?.name).filter(Boolean))).sort()
     const filters = [
