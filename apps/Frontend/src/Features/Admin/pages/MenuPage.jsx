@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
-import { ChevronDown, Search } from "lucide-react"
+import { ChevronDown, Search, X } from "lucide-react"
 import useAuth from "../../Auth/hooks/useAuth"
-import { getOwnedHotels, listMenuItems } from "../services/Admin.services"
+import { getOwnedHotels, listMenuItems, createMenuItem, editMenuItem, deleteMenuItem, listHotelCategories, toggleMenuAvailbility } from "../services/Admin.services"
 
 
 const MenuPage = () => {
@@ -19,7 +19,37 @@ const MenuPage = () => {
     const [selectedPriceRange, setSelectedPriceRange] = useState("ALL")
     const [selectedDietary, setSelectedDietary] = useState("ALL")
     const [selectedAvailability, setSelectedAvailability] = useState("ALL")
-    const [panelMode, setPanelMode] = useState("idle") //idle/add/edit/new suggestion
+
+    const [activeModal, setActiveModal] = useState(null) //null/add/edit/details/new suggestion
+    const [selectedItem, setSelectedItem] = useState(null)
+    const [actionLoading, setActionLoading] = useState(false)
+    const [actionError, setActionError] = useState("")
+
+    const kitchenSuggestions = menuList.filter((item) => item.newListing)
+
+    const openModal = (type, item = null) => {
+        setSelectedItem(item)
+        setActionError("")
+        setActiveModal(type)
+    }
+
+    const closeModal = () => {
+        if (actionLoading) return
+        setActiveModal(null)
+        setSelectedItem(null)
+        setActionError("")
+    }
+
+    useEffect(() => {
+        if (!activeModal) return
+        const onkeyDown = (e) => {
+            if (e.key === "Escape") closeModal()
+        }
+        window.addEventListener("keydown", onkeyDown)
+
+        return () => window.removeEventListener("keydown", onkeyDown)
+
+    }, [activeModal, actionLoading])
 
     const categoryNames = Array.from(new Set(menuList.map((item) => item.category?.name).filter(Boolean))).sort()
     const filters = [
@@ -285,7 +315,7 @@ const MenuPage = () => {
                                                 >
                                                     <input
                                                         type={filter.type === "multi" ? "checkbox" : "radio"}
-                                                        name={filter.type === "single" ? filter.title : undefined }
+                                                        name={filter.type === "single" ? filter.title : undefined}
                                                         checked={checked}
                                                         onChange={handleSelect}
                                                         className="size-4 shrink-0 cursor-pointer accent-[#d42e2e]"
@@ -312,6 +342,7 @@ const MenuPage = () => {
                         <div className="flex flex-wrap items-center gap-2.5">
                             <button
                                 type="button"
+                                onClick={() => openModal("add")}
                                 className="whitespace-nowrap rounded-lg bg-[#d42e2e] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#b92525]"
                             >
                                 + Add Item
@@ -324,9 +355,10 @@ const MenuPage = () => {
                             </button>
                             <button
                                 type="button"
+                                onClick={() => openModal("suggestions")}
                                 className="whitespace-nowrap rounded-lg bg-[#d42e2e] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#b92525]"
                             >
-                                New Sugg&apos;s
+                                New Sugg&apos;s ({kitchenSuggestions.length})
                             </button>
                         </div>
                     </div>
@@ -414,12 +446,14 @@ const MenuPage = () => {
                                                 <div className="mt-3 flex gap-2">
                                                     <button
                                                         type="button"
+                                                        onClick={() => openModal("details", item)}
                                                         className="flex-1 rounded-lg bg-orange-100 py-2 text-sm font-medium text-orange-700 hover:bg-orange-200"
                                                     >
                                                         Details
                                                     </button>
                                                     <button
                                                         type="button"
+                                                        onClick={() => openModal("edit", item)}
                                                         className="flex-1 rounded-lg bg-orange-500 py-2 text-sm font-medium text-white hover:bg-orange-600"
                                                     >
                                                         Edit
@@ -434,7 +468,55 @@ const MenuPage = () => {
                     </div>
                 </div>
             </div>
+            {activeModal &&
+                <div
+                    onClick={closeModal}
+                    className="fixed inset-0 z-50 items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
+                        {/* Modal Header */}
+                        <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-5 py-3.5">
+                            <h3 className="text-lg font-semibold text-gray-900">
+                                {activeModal === "add" && "Add New Menu Item"}
+                                {activeModal === "edit" && `Edit: ${selectedItem?.name ?? "Item"}`}
+                                {activeModal === "details" && (selectedItem?.name ?? "Item Details")}
+                                {activeModal === "suggestions" && `Kitchen Suggestions (${kitchenSuggestions.length})`}
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={closeModal}
+                                aria-label="Close Modal"
+                                className="rounded-lg p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+                            >
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
 
+                        {/* Modal Body */}
+                        <div className="min-h-0 flex-1 overflow-y-auto p-5 [scrollbar-width-none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                            {actionError && (
+                                <div className="mb-5 rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                                    {actionError}
+                                </div>
+                            )}
+
+                            {activeModal === "suggestioos" && (
+                                <p className="text-sm text-gray-500">Phase 2 content gores here...</p>
+                            )}
+                            {activeModal === "details" && (
+                                <p className="text-sm text-gray-500"> Phase 3 details go here...</p>
+                            )}
+                            {activeModal === "edit" && (
+                                <p className="text-sm text-gray-500">Phase 3 edit form goes here...</p>
+                            )}
+                            {activeModal === "add" && (
+                                <p className="text-sm text-gray-500">Phase 4 add form goes here...</p>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            }
         </div >
     )
 }
