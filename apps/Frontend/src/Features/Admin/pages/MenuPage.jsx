@@ -52,6 +52,7 @@ const MenuPage = () => {
     }, [activeModal, actionLoading])
 
     const categoryNames = Array.from(new Set(menuList.map((item) => item.category?.name).filter(Boolean))).sort()
+
     const filters = [
         {
             title: "Category",
@@ -92,6 +93,7 @@ const MenuPage = () => {
             ],
         },
     ]
+
 
     useEffect(() => {
         let active = true;
@@ -212,6 +214,33 @@ const MenuPage = () => {
         }
     }, [selectedHotelId, refreshKey])
 
+    const handleApproveSuggestion = async (item) => {
+        if (actionLoading) return
+        setActionLoading(true)
+        setActionError("")
+        try {
+            await editMenuItem(item.id, { newListing: false })
+            setRefreshKey((k) => k + 1)
+        } catch (error) {
+            setActionError(error?.response?.data?.mssage || error?.message || "Failed to approve suggestions")
+        } finally {
+            setActionLoading(false)
+        }
+    }
+
+    const handleRejectSuggestions = async (item) => {
+        if (actionLoading) return
+        setActionLoading(true)
+        setActionError("")
+        try {
+            await deleteMenuItem(item.id)
+            setRefreshKey((k) => k + 1)
+        } catch (error) {
+            setActionError(error?.response?.data?.mssage || error?.message || "Failed to reject suggestions")
+        } finally {
+            setActionLoading(false)
+        }
+    }
 
 
 
@@ -471,7 +500,7 @@ const MenuPage = () => {
             {activeModal &&
                 <div
                     onClick={closeModal}
-                    className="fixed inset-0 z-50 items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
+                    className="flex fixed inset-0 z-50 items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
                     <div
                         onClick={(e) => e.stopPropagation()}
                         className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
@@ -494,15 +523,82 @@ const MenuPage = () => {
                         </div>
 
                         {/* Modal Body */}
-                        <div className="min-h-0 flex-1 overflow-y-auto p-5 [scrollbar-width-none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                        <div className="min-h-0 flex-1 overflow-y-auto p-5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                             {actionError && (
                                 <div className="mb-5 rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
                                     {actionError}
                                 </div>
                             )}
 
-                            {activeModal === "suggestioos" && (
-                                <p className="text-sm text-gray-500">Phase 2 content gores here...</p>
+                            {activeModal === "suggestions" && (
+                                kitchenSuggestions.length === 0 ? (
+                                    <div className="py-10 text-center text-sm text-gray-500">No New dish suggestions from the kitchen right now.</div>
+                                ) : (
+                                    <div className="flex flex-col gap-3">
+                                        {kitchenSuggestions.map((item) => (
+                                            <div
+                                                key={item.id}
+                                                className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-gray-50/70 p-3 sm:flex-row sm:items-center">
+                                                <img src={item.image || "//CholeBhature.jpg"}
+                                                    alt={item.name}
+                                                    onError={(e) => {
+                                                        e.currentTarget.onerror = null
+                                                        e.currentTarget.src = "/CholeBhature.jpg"
+                                                    }}
+                                                    className="h-16 w-full shrink-0 rounded-lg object-cover sm:w-20"
+                                                />
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex items-center gap-2">
+                                                        <h4 className="truncate text-sm font-semibold text-gray-900">
+                                                            {item.name}
+                                                        </h4>
+                                                        <span
+                                                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${item.isVeg === "VEG"
+                                                                ? "bg-emerald-100 text-emerald-700"
+                                                                : "bg-rose-100 text-rose-700"
+                                                                }`}
+                                                        >
+                                                            {item.isVeg === "VEG" ? "VEG" : "NON-VEG"}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-xs text-gray-500">
+                                                        {item.category?.name ?? "Uncategorized"}
+                                                        {item.hotel?.name ? ` • ${item.hotel.name}` : ""}
+                                                        {" • "}
+                                                        <span
+                                                            className="font-semibold text-orange-600"
+                                                        >  ₹{(item.price / 100).toFixed(0)}</span>
+                                                    </p>
+                                                    <p className="mt-1 line-clamp-2 text-xs text-gray-600">{item.description}</p>
+                                                </div>
+                                                <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-stretch">
+                                                    <button
+                                                        type="button"
+                                                        disabled={actionLoading}
+                                                        onClick={() => handleApproveSuggestion(item)}
+                                                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                                                    >Approve
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={actionLoading}
+                                                        onClick={() => openModal("edit", item)}
+                                                        className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-60"
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={actionLoading}
+                                                        className="rounded-lg bg-rose-100 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-200 disabled:opacity-60"
+                                                    >
+                                                        Remove
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )
                             )}
                             {activeModal === "details" && (
                                 <p className="text-sm text-gray-500"> Phase 3 details go here...</p>
