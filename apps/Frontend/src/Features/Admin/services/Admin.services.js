@@ -216,6 +216,46 @@ export async function listHotelCategories(hotelId, includeInactive = false) {
     }
 }
 
+export async function createCategory(hotelId, { name }) {
+    try {
+        const response = await api.post(`/api/admin/hotels/${hotelId}/categories`, { name })
+        return response.data
+    } catch (error) {
+        console.log("Error in api createCategory " + error)
+        throw error
+    }
+}
+
+export async function updateCategory(hotelId, categoryId, payload) {
+    try {
+        const response = await api.patch(`/api/admin/hotels/${hotelId}/categories/${categoryId}`, payload)
+        return response.data
+    } catch (error) {
+        console.log("Error in api updateCategory " + error)
+        throw error
+    }
+}
+
+export async function reorderCategories(hotelId, orderedIds) {
+    try {
+        const response = await api.put(`/api/admin/hotels/${hotelId}/categories/order`, { orderedIds })
+        return response.data
+    } catch (error) {
+        console.log("Error in api reorderCategories " + error)
+        throw error
+    }
+}
+
+export async function deleteCategory(hotelId, categoryId) {
+    try {
+        const response = await api.delete(`/api/admin/hotels/${hotelId}/categories/${categoryId}`)
+        return response.data
+    } catch (error) {
+        console.log("Error in api deleteCategory " + error)
+        throw error
+    }
+}
+
 
 
 

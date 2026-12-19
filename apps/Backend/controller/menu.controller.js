@@ -31,7 +31,44 @@ const menuItemInclude = {
             id: true,
             name: true
         }
+    },
+    hotel: {
+        select: {
+            id: true,
+            name: true
+        }
     }
+};
+
+const getUserHotelId = async (req) => {
+    if (req.user?.hotelId) return req.user.hotelId;
+    if (!req.user?.id) return null;
+    const dbUser = await Prisma.user.findUnique({
+        where: { id: req.user.id },
+        select: { hotelId: true }
+    });
+    return dbUser?.hotelId ?? null;
+};
+
+const verifyMenuItemAccess = async (req, hotelId) => {
+    if (!req.user?.id) {
+        return { ok: false, status: 401, message: "Authentication required" };
+    }
+    if (req.user.role === "ADMIN") {
+        const ownedHotel = await Prisma.hotel.findFirst({
+            where: { id: hotelId, ownerId: req.user.id },
+            select: { id: true }
+        });
+        if (!ownedHotel) {
+            return { ok: false, status: 403, message: "You do not have access to this hotel's menu" };
+        }
+        return { ok: true };
+    }
+    const userHotelId = await getUserHotelId(req);
+    if (!userHotelId || userHotelId !== hotelId) {
+        return { ok: false, status: 403, message: "You do not have access to this hotel's menu" };
+    }
+    return { ok: true };
 };
 
 const getMenuItemId = (req) => {
@@ -41,7 +78,34 @@ const getMenuItemId = (req) => {
 
 const createMenuItem = async (req, res) => {
     try {
-        const { name, description, price, image, categoryId, isVeg, newListing } = req.body ?? {};
+        const { hotelId: rawHotelId, name, description, price, image, categoryId, isVeg, newListing } = req.body ?? {};
+
+        let parsedHotelId = null;
+        if (req.user?.role === "ADMIN") {
+            parsedHotelId = parsePositiveInt(rawHotelId);
+            if (!parsedHotelId) {
+                return res.status(400).json({
+                    success: false,
+                    message: "A valid hotelId is required"
+                });
+            }
+            const access = await verifyMenuItemAccess(req, parsedHotelId);
+            if (!access.ok) {
+                return res.status(access.status).json({
+                    success: false,
+                    message: access.message
+                });
+            }
+        } else {
+            const userHotelId = await getUserHotelId(req);
+            if (!userHotelId) {
+                return res.status(403).json({
+                    success: false,
+                    message: "No hotel assigned to this user"
+                });
+            }
+            parsedHotelId = userHotelId;
+        }
 
         if (
             typeof name !== "string" || !name.trim() ||
@@ -53,7 +117,7 @@ const createMenuItem = async (req, res) => {
         ) {
             return res.status(400).json({
                 success: false,
-                message: "Valid name, description, price, image, categoryId, and isVeg are required"
+                message: "Valid hotelId, name, description, price, image, categoryId, and isVeg are required"
             });
         }
 
@@ -65,25 +129,35 @@ const createMenuItem = async (req, res) => {
         }
 
         const existingItem = await Prisma.menuItem.findUnique({
-            where: { name: name.trim() }
+            where: {
+                hotelId_name: {
+                    hotelId: parsedHotelId,
+                    name: name.trim()
+                }
+            }
         });
 
         if (existingItem) {
             return res.status(409).json({
                 success: false,
-                message: "A menu item with this name already exists"
+                message: "A menu item with this name already exists in this hotel"
             });
         }
 
         const category = await Prisma.category.findUnique({
-            where: { id: categoryId },
+            where: {
+                id_hotelId: {
+                    id: categoryId,
+                    hotelId: parsedHotelId
+                }
+            },
             select: { id: true }
         });
 
         if (!category) {
             return res.status(404).json({
                 success: false,
-                message: "Selected category does not exist"
+                message: "Selected category does not exist in this hotel"
             });
         }
 
@@ -95,8 +169,16 @@ const createMenuItem = async (req, res) => {
                 image: image.trim(),
                 isVeg,
                 ...(newListing !== undefined ? { newListing } : {}),
+                hotel: {
+                    connect: { id: parsedHotelId }
+                },
                 category: {
-                    connect: { id: categoryId }
+                    connect: {
+                        id_hotelId: {
+                            id: categoryId,
+                            hotelId: parsedHotelId
+                        }
+                    }
                 }
             },
             include: menuItemInclude
@@ -107,7 +189,8 @@ const createMenuItem = async (req, res) => {
             action: "MENU_CREATED_SUCCESSFULLY",
             entityType: "MENU",
             entityId: String(newMenuItem.id),
-            metadata: { menuItem: String(newMenuItem.id), menuPrice: newMenuItem.price, menuName: newMenuItem.name },
+            hotelId: parsedHotelId,
+            metadata: { hotelId: parsedHotelId, menuItem: String(newMenuItem.id), menuPrice: newMenuItem.price, menuName: newMenuItem.name },
         });
 
         return res.status(201).json({
@@ -142,6 +225,14 @@ const deleteMenuItem = async (req, res) => {
             });
         }
 
+        const access = await verifyMenuItemAccess(req, menuItem.hotelId);
+        if (!access.ok) {
+            return res.status(access.status).json({
+                success: false,
+                message: access.message
+            });
+        }
+
         if (menuItem.isDeleted) {
             return res.status(409).json({
                 success: false,
@@ -160,7 +251,8 @@ const deleteMenuItem = async (req, res) => {
             action: "MENU_ITEM_DELETED",
             entityType: "MENU",
             entityId: String(deletedItem.id),
-            metadata: { menuItem: String(deletedItem.id), menuPrice: deletedItem.price, menuName: deletedItem.name },
+            hotelId: deletedItem.hotelId,
+            metadata: { hotelId: deletedItem.hotelId, menuItem: String(deletedItem.id), menuPrice: deletedItem.price, menuName: deletedItem.name },
         });
 
         return res.status(200).json({
@@ -245,6 +337,14 @@ const editMenuitem = async (req, res) => {
             });
         }
 
+        const access = await verifyMenuItemAccess(req, existingItem.hotelId);
+        if (!access.ok) {
+            return res.status(access.status).json({
+                success: false,
+                message: access.message
+            });
+        }
+
         const updatedMenuItem = await Prisma.menuItem.update({
             where: { id },
             data: dataToUpdate,
@@ -256,7 +356,8 @@ const editMenuitem = async (req, res) => {
             action: "MENU_ITEM_UPDATED",
             entityType: "MENU",
             entityId: String(updatedMenuItem.id),
-            metadata: { menuItem: String(updatedMenuItem.id), menuPrice: updatedMenuItem.price, menuName: updatedMenuItem.name },
+            hotelId: updatedMenuItem.hotelId,
+            metadata: { hotelId: updatedMenuItem.hotelId, menuItem: String(updatedMenuItem.id), menuPrice: updatedMenuItem.price, menuName: updatedMenuItem.name },
         });
 
         return res.status(200).json({
@@ -291,6 +392,14 @@ const isAvailableToggle = async (req, res) => {
             });
         }
 
+        const access = await verifyMenuItemAccess(req, existingItem.hotelId);
+        if (!access.ok) {
+            return res.status(access.status).json({
+                success: false,
+                message: access.message
+            });
+        }
+
         const updatedMenuItem = await Prisma.menuItem.update({
             where: { id },
             data: { isAvailable: !existingItem.isAvailable },
@@ -302,7 +411,8 @@ const isAvailableToggle = async (req, res) => {
             action: "MENU_ITEM_AVAIBILITY_CHANGED",
             entityType: "MENU",
             entityId: String(updatedMenuItem.id),
-            metadata: { menuItem: String(updatedMenuItem.id), menuPrice: updatedMenuItem.price, menuName: updatedMenuItem.name },
+            hotelId: updatedMenuItem.hotelId,
+            metadata: { hotelId: updatedMenuItem.hotelId, menuItem: String(updatedMenuItem.id), menuPrice: updatedMenuItem.price, menuName: updatedMenuItem.name },
         });
 
         return res.status(200).json({
