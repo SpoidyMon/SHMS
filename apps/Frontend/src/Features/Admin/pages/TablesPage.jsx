@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import useAuth from "../../Auth/hooks/useAuth"
-import { CalendarClock, LayoutGrid, List, Plus, RefreshCw, Search, Ban, X } from "lucide-react"
-import { getOwnedHotels, listAllTables, deactivateTable, updatedTable } from "../services/Admin.services"
+import { CalendarClock, LayoutGrid, List, Plus, RefreshCw, Search, Ban, X, Download, QrCode, RotateCw } from "lucide-react"
+import { getOwnedHotels, listAllTables, deactivateTable, updatedTable, getTableQrBlob, rotateTableQr } from "../services/Admin.services"
 
 const Status_Style = {
     AVAILABLE: {
@@ -119,6 +119,96 @@ const TablesPage = () => {
     const [selectedFloor, setSelectedFloor] = useState("ALL")
     const [searchQuery, setSearchQuery] = useState("")
     const [selectedTableId, setSelectedTableId] = useState(null)
+    const selectedTableIdRef = useRef(null)
+    const [inspectorForm, setInspectorForm] = useState({
+        capacity: "",
+        floor: "",
+        tableSize: "MEDIUM",
+        status: "AVAILABLE",
+        reservationTime: "",
+    })
+    const [actionLoading, setActionLoading] = useState(false)
+    const [actionError, setActionError] = useState("")
+    const [actionSuccess, setActionSuccess] = useState("")
+    const [confirmDeactivate, setConfirmDeactivate] = useState(false)
+
+    const [qrUrl, setQrUrl] = useState("")    
+    const [qrLoading, setQrLoading] = useState(false)    
+    const [qrError, setQrError] = useState("")
+    const [qrRefreshKey, setQrRefreshKey] = useState(0)
+
+    const selectedTable = tables.find((t) => t.id === selectedTableId) ?? null
+
+    const activeTableId = selectedTable?.id ?? null
+    const canShowQr = Boolean(
+        selectedTable && selectedTable.status !== "OUT_OF_SERVICE" && selectedTable.isActive
+    )
+
+    useEffect(() => {
+        if (!canShowQr || !activeTableId) {
+            return
+        }
+        let active = true
+        let createdUrl = ""
+
+        const loadQr = async () => {
+            setQrLoading(true)
+            setQrError("")
+            try {
+                const blob = await getTableQrBlob(activeTableId)
+                if (!active) return
+                createdUrl = URL.createObjectURL(blob)
+                setQrUrl(createdUrl)
+            } catch (err) {
+                if (!active) return
+                setQrUrl("")
+                setQrError(
+                    err?.response?.data?.message || err?.message || "Failed to load QR code."
+                )
+            } finally {
+                if (active) setQrLoading(false)
+            }
+        }
+
+        loadQr()
+        return () => {
+            active = false
+            if (createdUrl) URL.revokeObjectURL(createdUrl)
+        }
+    }, [activeTableId, canShowQr, qrRefreshKey])
+
+    
+    const handleDownloadQr = () => {
+        if (!qrUrl || !selectedTable) return
+        const link = document.createElement("a")
+        link.href = qrUrl
+        link.download = `table-${selectedTable.number}-qr.png`
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+    }
+
+    const handleRotateQr = async () => {
+        if (!selectedTable || actionLoading) return
+        setActionLoading(true)
+        setActionError("")
+        setActionSuccess("")
+        try {
+            const res = await rotateTableQr(selectedTable.id)
+            setActionSuccess(res?.message || "QR token rotated. Previous QR is now invalid.")
+            setQrRefreshKey((k) => k + 1)
+        } catch (err) {
+            setActionError(
+                err?.response?.data?.message || err?.message || "Failed to rotate QR token."
+            )
+        } finally {
+            setActionLoading(false)
+        }
+    }
+
+    useEffect(() => {
+        selectedTableIdRef.current = selectedTableId
+    }, [selectedTableId])
 
     useEffect(() => {
         let active = true
@@ -150,9 +240,17 @@ const TablesPage = () => {
                 if (!active) return
                 const list = res?.tables ?? []
                 setTables(list)
-                setSelectedTableId((prev) =>
-                    list.some((t) => t.id === prev) ? prev : (list[0]?.id ?? null)
-                )
+                const nextTable = list.find((t) => t.id === selectedTableIdRef.current) ?? list[0] ?? null
+                setSelectedTableId(nextTable?.id ?? null)
+                if (nextTable) {
+                    setInspectorForm({
+                        capacity: String(nextTable.capacity ?? ""),
+                        floor: nextTable.floor ?? "Ground",
+                        tableSize: nextTable.tableSize ?? "MEDIUM",
+                        status: nextTable.status ?? "AVAILABLE",
+                        reservationTime: toDateTimeLocal(nextTable.reservationTime),
+                    })
+                }
 
             } catch (error) {
                 if (!active) return
@@ -196,40 +294,25 @@ const TablesPage = () => {
         return acc
     }, {})
 
-    const selectedTable = tables.find((t) => t.id === selectedTableId) ?? null
-
-    const [inspectorForm, setInspectorForm] = useState({
-        capacity: "",
-        floor: "",
-        tableSize: "MEDIUM",
-        status: "AVAILABLE",
-        reservationTime: "",
-    })
-    const [actionLoading, setActionLoading] = useState(false)
-    const [actionError, setActionError] = useState("")
-    const [actionSuccess, setActionSuccess] = useState("")
-    const [confirmDeactivate, setConfirmDeactivate] = useState(false)
-
-    useEffect(() => {
-        if (!selectedTable) return
+    const selectTable = (table) => {
+        setSelectedTableId(table.id)
         setInspectorForm({
-            capacity: String(selectedTable.capacity ?? ""),
-            floor: selectedTable.floor,
-            tableSize: selectedTable.tableSize,
-            status: selectedTable.status,
-            reservationTime: toDateTimeLocal(selectedTable.reservationTime)
-
+            capacity: String(table.capacity ?? ""),
+            floor: table.floor ?? "Ground",
+            tableSize: table.tableSize ?? "MEDIUM",
+            status: table.status ?? "AVAILABLE",
+            reservationTime: toDateTimeLocal(table.reservationTime),
         })
         setActionError("")
         setActionSuccess("")
         setConfirmDeactivate(false)
-    }, [selectedTable])
+    }
 
     const handleUpdateTable = async (e) => {
         e.preventDefault()
         if (!selectedTable || actionLoading) return
 
-        const capNum = Number(selectedTable.capacity)
+        const capNum = Number(inspectorForm.capacity)
         if (!Number.isInteger(capNum) || capNum <= 0) {
             setActionError("Capacity must be a positive integer")
             return
@@ -299,108 +382,109 @@ const TablesPage = () => {
             return ta - tb
         })
 
-    return (
-        <div className="flex h-full w-full flex-col gap-4 overflow-hidden">
-            {/* topmostbar */}
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl bg-white
-            px-3.5 py-3.5 shadow-sm">
-                <div className="">
-                    <h1 className="text-xl font-bold text-gray-900">Tables</h1>
-                    <p className="text-xs font-medium text-gray-500">{occupiedCount} of {tables.length} tables are Occupied • {totalSeats} seats •{" "}
-                        {reservedCount} reserved</p>
-                </div>
+    
 
-                <div className="flex flex-wrap items-center gap-2.5">
-                    <div className="relative">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                        <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Search T1, floor, status..."
-                            className="h-9 w-52 rounded-xl border border-gray-200 bg-gray-50 pl-9 pr-3 text-sm text-gray-700 focus:border-[#0039a6] focus:bg-white focus:outline-none"
-                        />
+    return (
+        <div className="flex h-full w-full gap-4 overflow-hidden">
+            {/* Left Column: Top Bar + View Tabs + Floor Plan Canvas */}
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden">
+                {/* topmostbar */}
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm">
+                    <div className="">
+                        <h1 className="text-xl font-bold text-gray-900">Tables</h1>
+                        <p className="text-xs font-medium text-gray-500">{occupiedCount} of {tables.length} tables are Occupied • {totalSeats} seats •{" "}
+                            {reservedCount} reserved</p>
                     </div>
 
-                    <select
-                        aria-label="Filter by property"
-                        value={selectedHotelId}
-                        onChange={(e) => {
-                            setSelectedHotelId(e.target.value)
-                            setSelectedFloor("ALL")
-                        }}
-                        className="h-9 rounded-xl border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 focus:border-[#0039a6] focus:outline-none"
-                    >
-                        <option value="ALL">All Outlets</option>
-                        {hotels.map((hotel) => (
-                            <option key={hotel.id} value={String(hotel.id)}>
-                                {hotel.name}
-                            </option>
-                        ))}
-                    </select>
-                    <button
-                        type="button"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0039a6] px-3.5 text-sm font-semibold text-white hover:bg-[#002d85]"
-                    >
-                        <Plus className="h-4 w-4" />
-                        Add Table
-                    </button>
-                </div>
-            </div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="relative">
+                            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Search T1, floor, status..."
+                                className="h-9 w-48 rounded-xl border border-gray-200 bg-gray-50 pl-9 pr-3 text-sm text-gray-700 focus:border-[#0039a6] focus:bg-white focus:outline-none"
+                            />
+                        </div>
 
-            {/* View Tabs Bar */}
-            <div className="flex shrink-0 items-center justify-between gap-3 rounded-2xl bg-white px-5 py-2 shadow-sm">
-                <div className="flex items-center gap-1">
-                    <button
-                        type="button"
-                        onClick={() => setActiveView("floor")}
-                        className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${activeView === "floor"
-                            ? "border-[#0039a6] text-[#0039a6]"
-                            : "border-transparent text-gray-500 hover:text-gray-800"
-                            }`}
-                    >
-                        <LayoutGrid className="h-4 w-4" />
-                        Floor plan
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setActiveView("list")}
-                        className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${activeView === "list"
-                            ? "border-[#0039a6] text-[#0039a6]"
-                            : "border-transparent text-gray-500 hover:text-gray-800"
-                            }`}
-                    >
-                        <List className="h-4 w-4" />
-                        List
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setActiveView("reservations")}
-                        className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${activeView === "reservations"
-                            ? "border-[#0039a6] text-[#0039a6]"
-                            : "border-transparent text-gray-500 hover:text-gray-800"
-                            }`}
-                    >
-                        <CalendarClock className="h-4 w-4" />
-                        Reservations
-                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700">
-                            {reservedCount}
-                        </span>
-                    </button>
+                        <select
+                            aria-label="Filter by property"
+                            value={selectedHotelId}
+                            onChange={(e) => {
+                                setSelectedHotelId(e.target.value)
+                                setSelectedFloor("ALL")
+                            }}
+                            className="h-9 rounded-xl border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 focus:border-[#0039a6] focus:outline-none"
+                        >
+                            <option value="ALL">All Outlets</option>
+                            {hotels.map((hotel) => (
+                                <option key={hotel.id} value={String(hotel.id)}>
+                                    {hotel.name}
+                                </option>
+                            ))}
+                        </select>
+                        <button
+                            type="button"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0039a6] px-3.5 text-sm font-semibold text-white hover:bg-[#002d85]"
+                        >
+                            <Plus className="h-4 w-4" />
+                            Add Table
+                        </button>
+                    </div>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => setRefreshKey((k) => k + 1)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50"
-                >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    Refresh
-                </button>
-            </div>
+                {/* View Tabs Bar */}
+                <div className="flex shrink-0 items-center justify-between gap-3 rounded-2xl bg-white px-5 py-2 shadow-sm">
+                    <div className="flex items-center gap-1">
+                        <button
+                            type="button"
+                            onClick={() => setActiveView("floor")}
+                            className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${activeView === "floor"
+                                ? "border-[#0039a6] text-[#0039a6]"
+                                : "border-transparent text-gray-500 hover:text-gray-800"
+                                }`}
+                        >
+                            <LayoutGrid className="h-4 w-4" />
+                            Floor plan
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setActiveView("list")}
+                            className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${activeView === "list"
+                                ? "border-[#0039a6] text-[#0039a6]"
+                                : "border-transparent text-gray-500 hover:text-gray-800"
+                                }`}
+                        >
+                            <List className="h-4 w-4" />
+                            List
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setActiveView("reservations")}
+                            className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${activeView === "reservations"
+                                ? "border-[#0039a6] text-[#0039a6]"
+                                : "border-transparent text-gray-500 hover:text-gray-800"
+                                }`}
+                        >
+                            <CalendarClock className="h-4 w-4" />
+                            Reservations
+                            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700">
+                                {reservedCount}
+                            </span>
+                        </button>
+                    </div>
 
-            {/* Main 2-Column Body */}
-            <div className="flex min-h-0 flex-1 gap-4 overflow-hidden">
+                    <button
+                        type="button"
+                        onClick={() => setRefreshKey((k) => k + 1)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50"
+                    >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Refresh
+                    </button>
+                </div>
+
                 {/* Left: Floor Plan Canvas */}
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-sm">
                     {/* Floor filter pills  */}
@@ -477,7 +561,7 @@ const TablesPage = () => {
                                                         key={table.id}
                                                         table={table}
                                                         isSelected={table.id === selectedTableId}
-                                                        onSelect={(t) => setSelectedTableId(t.id)}
+                                                        onSelect={selectTable}
                                                     />
                                                 ))}
                                             </div>
@@ -485,10 +569,107 @@ const TablesPage = () => {
                                     )
                                 })}
                             </div>
-                        ) : (
-                            <div className="py-10 text-center text-sm text-gray-400">
-                                Phase 3 will render the {activeView} view here...
+                        ) : activeView === "list" ? (
+                            <div className="overflow-hidden rounded-xl border border-gray-200">
+                                <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.1fr)] items-center gap-3 bg-gray-100 px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                                    <span>Table</span>
+                                    <span>Floor</span>
+                                    <span>Size / Seats</span>
+                                    <span>Status</span>
+                                    <span>Reservation</span>
+                                    <span>Outlet</span>
+                                </div>
+                                <div className="divide-y divide-gray-100 bg-white">
+                                    {filteredTables.map((t) => {
+                                        const st = Status_Style[t.status] ?? Status_Style.AVAILABLE
+                                        return (
+                                            <button
+                                                key={t.id}
+                                                type="button"
+                                                onClick={() => selectTable(t)}
+                                                className={`grid w-full grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.1fr)] items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-gray-50 ${
+                                                    t.id === selectedTableId ? "bg-blue-50/60" : ""
+                                                }`}
+                                            >
+                                                <span className="font-bold text-gray-900">T{t.number}</span>
+                                                <span className="truncate text-gray-600">
+                                                    {t.floor || "Ground"}
+                                                </span>
+                                                <span className="truncate text-xs font-medium text-gray-600">
+                                                    {t.tableSize || "MEDIUM"} • {t.capacity} seats
+                                                </span>
+                                                <span>
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
+                                                        <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
+                                                        {st.label}
+                                                    </span>
+                                                </span>
+                                                <span className="truncate text-xs font-medium text-amber-700">
+                                                    {t.reservationTime
+                                                        ? formatReservationTime(t.reservationTime)
+                                                        : "-"}
+                                                </span>
+                                                <span className="truncate text-xs text-gray-500">
+                                                    {t.hotel?.name ?? "-"}
+                                                </span>
+                                            </button>
+                                        )
+                                    })}
+                                </div>
                             </div>
+                        ) : (
+                            (() => {
+                                const filteredReservations = filteredTables
+                                    .filter((t) => t.status === "RESERVED" || Boolean(t.reservationTime))
+                                    .sort((a, b) => {
+                                        const ta = a.reservationTime
+                                            ? new Date(a.reservationTime).getTime()
+                                            : Infinity
+                                        const tb = b.reservationTime
+                                            ? new Date(b.reservationTime).getTime()
+                                            : Infinity
+                                        return ta - tb
+                                    })
+
+                                return filteredReservations.length === 0 ? (
+                                    <div className="flex h-full min-h-[240px] items-center justify-center text-sm text-gray-400">
+                                        No reserved tables match your filters.
+                                    </div>
+                                ) : (
+                                    <div className="flex flex-col gap-2.5">
+                                        {filteredReservations.map((t) => (
+                                            <button
+                                                key={t.id}
+                                                type="button"
+                                                onClick={() => selectTable(t)}
+                                                className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left transition-colors ${
+                                                    t.id === selectedTableId
+                                                        ? "border-[#0039a6] bg-blue-50/50"
+                                                        : "border-gray-200 bg-white hover:bg-gray-50"
+                                                }`}
+                                            >
+                                                <div className="flex items-center gap-4 min-w-0">
+                                                    <span className="rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
+                                                        {formatReservationTime(t.reservationTime)}
+                                                    </span>
+                                                    <div className="min-w-0">
+                                                        <p className="truncate text-sm font-semibold text-gray-900">
+                                                            Table {t.number} • {t.capacity} seats ({t.tableSize || "MEDIUM"})
+                                                        </p>
+                                                        <p className="truncate text-xs text-gray-500">
+                                                            {t.floor || "Ground"}
+                                                            {t.hotel?.name ? ` • ${t.hotel.name}` : ""}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                                                    Reserved
+                                                </span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )
+                            })()
                         )}
                     </div>
 
@@ -515,22 +696,335 @@ const TablesPage = () => {
                         <span className="text-[11px] text-gray-400">Click any table to inspect</span>
                     </div>
                 </div>
+            </div>
 
-                {/* Right Column (Phase 2 Inspector + Reservations) */}
-                <div className="flex h-full w-80 shrink-0 flex-col gap-4 lg:w-96">
-                    <div className="flex min-h-0 flex-1 flex-col rounded-2xl bg-white p-4 shadow-sm">
-                        {selectedTable ? (
-                            <p className="text-sm text-gray-600">
-                                Selected: <strong>T{selectedTable.number}</strong> ({selectedTable.floor} •{" "}
-                                {selectedTable.tableSize}) — Phase 2 Inspector goes here.
-                            </p>
-                        ) : (
-                            <p className="text-sm text-gray-400">Select a table to inspect.</p>
-                        )}
+            {/* Right Column: Inspector + Coming Up */}
+            <div className="flex h-full w-80 shrink-0 flex-col gap-4 lg:w-96">
+                {/* Top: Table Inspector */}
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white shadow-sm">
+                    {!selectedTable ? (
+                        <div className="flex h-full items-center justify-center p-6 text-center text-sm text-gray-400">
+                            Click any table on the floor plan to inspect and edit it.
+                        </div>
+                    ) : (
+                        (() => {
+                            const style =
+                                Status_Style[selectedTable.status] ?? Status_Style.AVAILABLE
+                            return (
+                                <div className="flex h-full min-h-0 flex-col">
+                                    {/* Header */}
+                                    <div className="flex shrink-0 items-start justify-between border-b border-gray-100 px-4 py-3">
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2">
+                                                <h2 className="text-lg font-bold text-gray-900">
+                                                    Table {selectedTable.number}
+                                                </h2>
+                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
+                                                    <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+                                                    {style.label}
+                                                </span>
+                                            </div>
+                                            <p className="mt-0.5 truncate text-xs text-gray-500">
+                                                {selectedTable.floor || "Ground"} •{" "}
+                                                {selectedTable.tableSize || "MEDIUM"} •{" "}
+                                                {selectedTable.capacity} seats
+                                                {selectedTable.hotel?.name
+                                                    ? ` • ${selectedTable.hotel.name}`
+                                                    : ""}
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedTableId(null)}
+                                            aria-label="Clear selection"
+                                            className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                                        >
+                                            <X className="h-4 w-4" />
+                                        </button>
+                                    </div>
+
+                                    {/* Summary strip */}
+                                    <div className="grid shrink-0 grid-cols-3 gap-2 border-b border-gray-100 bg-slate-50/70 px-4 py-2.5 text-xs">
+                                        <div>
+                                            <p className="text-gray-400">Floor</p>
+                                            <p className="truncate font-semibold text-gray-800">
+                                                {selectedTable.floor || "Ground"}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p className="text-gray-400">Size</p>
+                                            <p className="font-semibold text-gray-800">
+                                                {selectedTable.tableSize || "MEDIUM"}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p className="text-gray-400">Reservation</p>
+                                            <p className="font-semibold text-amber-700">
+                                                {selectedTable.reservationTime
+                                                    ? formatReservationTime(selectedTable.reservationTime)
+                                                    : "None"}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Scrollable Body */}
+                                    <form
+                                        onSubmit={handleUpdateTable}
+                                        className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                                    >
+                                        {actionError && (
+                                            <div className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                                                {actionError}
+                                            </div>
+                                        )}
+                                        {actionSuccess && (
+                                            <div className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
+                                                {actionSuccess}
+                                            </div>
+                                        )}
+
+                                        {/* Status switcher */}
+                                        <div className="space-y-1.5">
+                                            <label className="block text-xs font-semibold text-gray-700">
+                                                Table Status
+                                            </label>
+                                            <div className="grid grid-cols-2 gap-1.5">
+                                                {["AVAILABLE", "OCCUPIED", "RESERVED", "OUT_OF_SERVICE"].map(
+                                                    (st) => {
+                                                        const active = inspectorForm.status === st
+                                                        return (
+                                                            <button
+                                                                key={st}
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setInspectorForm((prev) => ({
+                                                                        ...prev,
+                                                                        status: st,
+                                                                    }))
+                                                                }
+                                                                className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${active
+                                                                    ? "border-[#0039a6] bg-[#0039a6] text-white"
+                                                                    : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
+                                                                    }`}
+                                                            >
+                                                                {Status_Style[st].label}
+                                                            </button>
+                                                        )
+                                                    }
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {inspectorForm.status === "RESERVED" && (
+                                            <div className="space-y-1">
+                                                <label className="block text-xs font-semibold text-gray-700">
+                                                    Reservation Time
+                                                </label>
+                                                <input
+                                                    type="datetime-local"
+                                                    value={inspectorForm.reservationTime}
+                                                    onChange={(e) =>
+                                                        setInspectorForm((prev) => ({
+                                                            ...prev,
+                                                            reservationTime: e.target.value,
+                                                        }))
+                                                    }
+                                                    className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#0039a6] focus:outline-none"
+                                                />
+                                            </div>
+                                        )}
+
+                                        <div className="grid grid-cols-2 gap-2.5">
+                                            <div className="space-y-1">
+                                                <label className="block text-xs font-semibold text-gray-700">
+                                                    Floor
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={inspectorForm.floor}
+                                                    onChange={(e) =>
+                                                        setInspectorForm((prev) => ({
+                                                            ...prev,
+                                                            floor: e.target.value,
+                                                        }))
+                                                    }
+                                                    className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#0039a6] focus:outline-none"
+                                                />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <label className="block text-xs font-semibold text-gray-700">
+                                                    Capacity
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    min="1"
+                                                    value={inspectorForm.capacity}
+                                                    onChange={(e) =>
+                                                        setInspectorForm((prev) => ({
+                                                            ...prev,
+                                                            capacity: e.target.value,
+                                                        }))
+                                                    }
+                                                    className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#0039a6] focus:outline-none"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-1">
+                                            <label className="block text-xs font-semibold text-gray-700">
+                                                Table Size
+                                            </label>
+                                            <select
+                                                value={inspectorForm.tableSize}
+                                                onChange={(e) =>
+                                                    setInspectorForm((prev) => ({
+                                                        ...prev,
+                                                        tableSize: e.target.value,
+                                                    }))
+                                                }
+                                                className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#0039a6] focus:outline-none"
+                                            >
+                                                <option value="SMALL">SMALL (Round)</option>
+                                                <option value="MEDIUM">MEDIUM (Square)</option>
+                                                <option value="LARGE">LARGE (Rectangular)</option>
+                                            </select>
+                                        </div>
+
+                                            {/* Live Table QR */}
+                                            <div className="rounded-xl border border-gray-200 bg-slate-50/70 p-3">
+                                                <div className="mb-2 flex items-center justify-between">
+                                                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700">
+                                                        <QrCode className="h-3.5 w-3.5 text-[#0039a6]" />
+                                                        Table QR Code
+                                                    </span>
+                                                    {canShowQr && (
+                                                        <div className="flex items-center gap-1.5">
+                                                            <button
+                                                                type="button"
+                                                                disabled={!qrUrl || qrLoading}
+                                                                onClick={handleDownloadQr}
+                                                                className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px] font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                                                            >
+                                                                <Download className="h-3 w-3" />
+                                                                Download
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                disabled={actionLoading || qrLoading}
+                                                                onClick={handleRotateQr}
+                                                                className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px] font-semibold text-[#0039a6] hover:bg-blue-50 disabled:opacity-50"
+                                                            >
+                                                                <RotateCw className="h-3 w-3" />
+                                                                Rotate
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {!canShowQr ? (
+                                                    <p className="py-4 text-center text-xs text-gray-400">
+                                                        QR disabled while table is out of service.
+                                                    </p>
+                                                ) : qrLoading ? (
+                                                    <p className="py-6 text-center text-xs text-gray-400">
+                                                        Loading QR...
+                                                    </p>
+                                                ) : qrError ? (
+                                                    <p className="py-4 text-center text-xs text-rose-600">
+                                                        {qrError}
+                                                    </p>
+                                                ) : qrUrl ? (
+                                                    <div className="flex justify-center rounded-lg border border-gray-100 bg-white p-2">
+                                                        <img
+                                                            src={qrUrl}
+                                                            alt={`Table ${selectedTable.number} QR`}
+                                                            className="h-32 w-32 object-contain"
+                                                        />
+                                                    </div>
+                                                ) : null}
+                                            </div>
+
+                                        <div className="flex gap-2 pt-1">
+                                            <button
+                                                type="submit"
+                                                disabled={actionLoading}
+                                                className="flex-1 rounded-xl bg-[#0039a6] py-2 text-sm font-semibold text-white hover:bg-[#002d85] disabled:opacity-60"
+                                            >
+                                                {actionLoading ? "Saving..." : "Save Changes"}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={
+                                                    actionLoading ||
+                                                    (selectedTable.status === "OUT_OF_SERVICE" &&
+                                                        !selectedTable.isActive)
+                                                }
+                                                onClick={handleDeactivateTable}
+                                                className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                                            >
+                                                <Ban className="h-3.5 w-3.5" />
+                                                {confirmDeactivate ? "Confirm" : "Deactivate"}
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            )
+                        })()
+                    )}
+                </div>
+
+                {/* Bottom: Coming Up Reservations */}
+                <div className="flex h-48 shrink-0 flex-col overflow-hidden rounded-2xl bg-white p-4 shadow-sm">
+                    <div className="mb-2 flex shrink-0 items-center justify-between">
+                        <div>
+                            <p className="text-sm font-bold text-gray-900">Coming up</p>
+                            <p className="text-[11px] text-gray-400">Reserved tables</p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setActiveView("reservations")}
+                            className="text-xs font-semibold text-[#0039a6] hover:underline"
+                        >
+                            View all
+                        </button>
                     </div>
-                    <div className="h-44 shrink-0 rounded-2xl bg-white p-4 shadow-sm">
-                        <p className="text-sm font-semibold text-gray-800">Coming up</p>
-                        <p className="mt-1 text-xs text-gray-400">Phase 2 Reservations list goes here...</p>
+
+                    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                        {reservedTables.length === 0 ? (
+                            <div className="flex h-full items-center justify-center text-xs text-gray-400">
+                                No upcoming reservations.
+                            </div>
+                        ) : (
+                            reservedTables.map((t) => (
+                                <button
+                                    key={t.id}
+                                    type="button"
+                                    onClick={() => selectTable(t)}
+                                    className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left transition-colors ${t.id === selectedTableId
+                                        ? "border-[#0039a6] bg-blue-50/50"
+                                        : "border-gray-100 bg-gray-50/70 hover:bg-gray-100/70"
+                                        }`}
+                                >
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <span className="shrink-0 text-xs font-bold text-gray-800">
+                                            {formatReservationTime(t.reservationTime)}
+                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="truncate text-xs font-semibold text-gray-900">
+                                                Table {t.number} • {t.capacity} seats
+                                            </p>
+                                            <p className="truncate text-[11px] text-gray-500">
+                                                {t.floor || "Ground"}
+                                                {t.hotel?.name ? ` • ${t.hotel.name}` : ""}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                        Reserved
+                                    </span>
+                                </button>
+                            ))
+                        )}
                     </div>
                 </div>
             </div>

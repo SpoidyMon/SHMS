@@ -269,7 +269,7 @@ export async function createTable(payload) {
 
 export async function updatedTable(id,payload) {
     try {
-        const response = await api.patct(`/api/admin/tables/${id}`,payload)
+        const response = await api.patch(`/api/admin/tables/${id}`,payload)
         return response.data
     } catch (error) {
         console.log("Error in api updateTable " + error)
@@ -290,7 +290,9 @@ export async function deactivateTable(id) {
 
 export async function getTableQrBlob(id) {
     try {
-        const response = await api.get(`/api/admin/tables/${id}/qr`)
+        const response = await api.get(`/api/admin/tables/${id}/qr`, {
+    responseType: "blob",
+})
         return response.data
     } catch (error) {
         console.log("Error in api getTableQrBlob " + error)
