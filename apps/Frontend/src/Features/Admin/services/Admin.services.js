@@ -256,6 +256,60 @@ export async function deleteCategory(hotelId, categoryId) {
     }
 }
 
+//tables
+export async function createTable(payload) {
+    try {
+        const response = await api.post(`/api/admin/tables`,payload)
+        return response.data
+    } catch (error) {
+        console.log("Error in api creatTable " + error)
+        throw error
+    }
+}
+
+export async function updatedTable(id,payload) {
+    try {
+        const response = await api.patct(`/api/admin/tables/${id}`,payload)
+        return response.data
+    } catch (error) {
+        console.log("Error in api updateTable " + error)
+        throw error
+    }
+}
+
+export async function deactivateTable(id) {
+    try {
+        const response = await api.delete(`/api/admin/tables/${id}`)
+        return response.data
+    } catch (error) {
+        console.log("Error in api deactivateTable " + error)
+        throw error
+    }
+}
+
+
+export async function getTableQrBlob(id) {
+    try {
+        const response = await api.get(`/api/admin/tables/${id}/qr`)
+        return response.data
+    } catch (error) {
+        console.log("Error in api getTableQrBlob " + error)
+        throw error
+    }
+}
+
+
+export async function rotateTableQr(id) {
+    try {
+        const response = await api.post(`/api/admin/tables/${id}/qr/rotate`)
+        return response.data
+    } catch (error) {
+        console.log("Error in api rotateTableQr " + error)
+        throw error
+    }
+}
+
+
 
 
 
