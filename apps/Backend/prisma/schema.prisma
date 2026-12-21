@@ -123,17 +123,26 @@ enum TableStatus {
   OUT_OF_SERVICE
 }
 
+enum TableSize {
+  SMALL
+  MEDIUM
+  LARGE
+}
+
 model Table {
-  id        String      @id @default(cuid())
-  number    Int
-  capacity  Int //in seats
-  status    TableStatus @default(AVAILABLE)
-  qrToken   String      @unique
-  isActive  Boolean     @default(true)
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt()
-  hotel     Hotel       @relation(fields: [hotelId], references: [id])
-  hotelId   Int
+  id              String      @id @default(cuid())
+  number          Int
+  capacity        Int //in seats
+  tableSize       TableSize   @default(MEDIUM)
+  floor           String      @default("Ground")
+  status          TableStatus @default(AVAILABLE)
+  reservationTime DateTime?
+  qrToken         String      @unique
+  isActive        Boolean     @default(true)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt()
+  hotel           Hotel       @relation(fields: [hotelId], references: [id])
+  hotelId         Int
 
   @@unique([hotelId, number])
   @@index([hotelId])

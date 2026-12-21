@@ -32,6 +32,8 @@ const parsePositiveInt = (value) => {
     return Number.isInteger(num) && num > 0 ? num : null;
 };
 
+const ALLOWED_TABLE_SIZES = ["SMALL", "MEDIUM", "LARGE"];
+
 const tableSanitizer = (table) => {
     if (!table) return null;
 
@@ -39,7 +41,10 @@ const tableSanitizer = (table) => {
         id: table.id,
         number: table.number,
         capacity: table.capacity,
+        tableSize: table.tableSize ?? "MEDIUM",
+        floor: table.floor ?? "Ground",
         status: table.status,
+        reservationTime: table.reservationTime ?? null,
         isActive: table.isActive,
         hotelId: table.hotelId ?? null,
         ...(table.hotel ? { hotel: table.hotel } : {}),
@@ -67,53 +72,118 @@ const menuItemSanitizer = (menuItem) => {
 
 const createTable = async (req, res) => {
     try {
-        const { number, capacity } = req.body ?? {};
+        const { hotelId: rawHotelId, number, capacity, tableSize, floor, reservationTime } = req.body ?? {};
+        const parsedHotelId = parsePositiveInt(rawHotelId);
+
+        if (!parsedHotelId) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid hotelId is required"
+            });
+        }
+
+        const ownedHotel = await Prisma.hotel.findFirst({
+            where: { id: parsedHotelId, ownerId: req.user?.id },
+            select: { id: true }
+        });
+        if (!ownedHotel) {
+            return res.status(403).json({
+                success: false,
+                message: "Hotel does not exist or is not owned by you"
+            });
+        }
+
         if (!Number.isInteger(number) || number <= 0 || !Number.isInteger(capacity) || capacity <= 0) {
             return res.status(400).json({
                 success: false,
-                message: 'Valid positive integer table number and capacity are required'
-            })
+                message: "Valid positive integer table number and capacity are required"
+            });
         }
+
+        const dataToCreate = {
+            hotelId: parsedHotelId,
+            number,
+            capacity,
+            qrToken: generatedToken()
+        };
+
+        if (tableSize !== undefined) {
+            if (typeof tableSize !== "string" || !ALLOWED_TABLE_SIZES.includes(tableSize.trim().toUpperCase())) {
+                return res.status(400).json({
+                    success: false,
+                    message: "tableSize must be one of SMALL, MEDIUM, or LARGE"
+                });
+            }
+            dataToCreate.tableSize = tableSize.trim().toUpperCase();
+        }
+
+        if (floor !== undefined) {
+            if (typeof floor !== "string" || !floor.trim()) {
+                return res.status(400).json({
+                    success: false,
+                    message: "floor must be a non-empty string"
+                });
+            }
+            dataToCreate.floor = floor.trim();
+        }
+
+        if (reservationTime !== undefined && reservationTime !== null && reservationTime !== "") {
+            const parsedDate = new Date(reservationTime);
+            if (Number.isNaN(parsedDate.getTime())) {
+                return res.status(400).json({
+                    success: false,
+                    message: "reservationTime must be a valid ISO date/time or null"
+                });
+            }
+            dataToCreate.reservationTime = parsedDate;
+        }
+
         const isTableExisting = await Prisma.table.findUnique({
             where: {
-                number
+                hotelId_number: {
+                    hotelId: parsedHotelId,
+                    number
+                }
             }
-        })
+        });
         if (isTableExisting) {
             return res.status(409).json({
                 success: false,
-                message: 'Table Already Exist'
-            })
+                message: "Table Already Exist in this hotel"
+            });
         }
+
         const newTable = await Prisma.table.create({
-            data: {
-                number,
-                capacity,
-                qrToken: generatedToken()
+            data: dataToCreate,
+            include: {
+                hotel: {
+                    select: { id: true, name: true }
+                }
             }
-        })
+        });
+
         await logAudit({
             req,
             action: "TABLE_CREATED_SUCCESSFULLY",
             entityType: "TABLE",
             entityId: newTable.id,
-            metadata: { tableNumber: newTable.number },
+            hotelId: parsedHotelId,
+            metadata: { hotelId: parsedHotelId, tableNumber: newTable.number },
         });
-
 
         return res.status(201).json({
             success: true,
-            message: 'Table Created Successfully',
+            message: "Table Created Successfully",
             table: tableSanitizer(newTable)
-        })
+        });
     } catch (error) {
-        console.log("Error in createTable Controller " + error)
+        console.log("Error in createTable Controller " + error);
         return res.status(500).json({
             success: false,
             message: "Failed in Creating a Table"
-        })
+        });
     }
-}
+};
 
 const listAllTableStatus = async (req, res) => {
     try {
@@ -189,6 +259,9 @@ const listAllTableStatus = async (req, res) => {
                 status: true,
                 number: true,
                 capacity: true,
+                tableSize: true,
+                floor: true,
+                reservationTime: true,
                 isActive: true,
                 hotelId: true,
                 hotel: {
@@ -235,7 +308,7 @@ const updateTable = async (req, res) => {
             });
         }
 
-        const { capacity, status, isActive } = req.body;
+        const { capacity, status, isActive, tableSize, floor, reservationTime } = req.body ?? {};
         const dataToUpdate = {}
 
         if (capacity !== undefined) {
@@ -246,6 +319,41 @@ const updateTable = async (req, res) => {
                 });
             }
             dataToUpdate.capacity = capacity;
+        }
+
+        if (tableSize !== undefined) {
+            if (typeof tableSize !== "string" || !ALLOWED_TABLE_SIZES.includes(tableSize.trim().toUpperCase())) {
+                return res.status(400).json({
+                    success: false,
+                    message: "tableSize must be one of SMALL, MEDIUM, or LARGE"
+                });
+            }
+            dataToUpdate.tableSize = tableSize.trim().toUpperCase();
+        }
+
+        if (floor !== undefined) {
+            if (typeof floor !== "string" || !floor.trim()) {
+                return res.status(400).json({
+                    success: false,
+                    message: "floor must be a non-empty string"
+                });
+            }
+            dataToUpdate.floor = floor.trim();
+        }
+
+        if (reservationTime !== undefined) {
+            if (reservationTime === null || reservationTime === "") {
+                dataToUpdate.reservationTime = null;
+            } else {
+                const parsedDate = new Date(reservationTime);
+                if (Number.isNaN(parsedDate.getTime())) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "reservationTime must be a valid ISO date/time or null"
+                    });
+                }
+                dataToUpdate.reservationTime = parsedDate;
+            }
         }
 
         if (status !== undefined) {
@@ -260,6 +368,9 @@ const updateTable = async (req, res) => {
                 });
             }
             dataToUpdate.status = status;
+            if (status !== "RESERVED" && reservationTime === undefined) {
+                dataToUpdate.reservationTime = null;
+            }
         }
 
         if (isActive !== undefined) {
