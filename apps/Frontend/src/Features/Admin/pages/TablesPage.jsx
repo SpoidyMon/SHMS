@@ -217,24 +217,57 @@ const TablesPage = () => {
         tableSize: "MEDIUM",
     })
 
+    const computeNextTableNumber = (list, hotelId) => {
+        if (!hotelId) return "1"
+        const hotelTables = list.filter((t) => String(t.hotelId) === String(hotelId))
+        const maxNum = hotelTables.reduce((max, t) => Math.max(max, Number(t.number) || 0), 0)
+        return String(maxNum + 1)
+    }
+
+    const syncNextNumberForHotel = async (hotelId) => {
+        if (!hotelId) {
+            setAddForm((prev) => ({ ...prev, hotelId: "", number: "1" }))
+            return
+        }
+        if (selectedHotelId === "ALL" || String(selectedHotelId) === String(hotelId)) {
+            setAddForm((prev) => ({
+                ...prev,
+                hotelId: String(hotelId),
+                number: computeNextTableNumber(tables, hotelId),
+            }))
+            return
+        }
+        try {
+            const res = await listAllTables(hotelId)
+            const list = res?.tables ?? []
+            setAddForm((prev) =>
+                String(prev.hotelId) === String(hotelId)
+                    ? { ...prev, number: computeNextTableNumber(list, hotelId) }
+                    : prev
+            )
+        } catch {
+            // Keep manual entry editable if lookup fails
+        }
+    }
+
     const openAddModal = () => {
         const defaultHotelId = selectedHotelId !== "ALL"
             ? selectedHotelId
             : hotels[0]?.id
                 ? String(hotels[0].id) : ""
 
-        const hotelTables = tables.filter((t) => String(t.hotelId) === defaultHotelId)
-        const nextNumber = hotelTables.reduce((max, t) => Math.max(max, t.number || 0), 0) + 1
-
         setAddForm({
             hotelId: defaultHotelId,
-            number: String(nextNumber),
+            number: computeNextTableNumber(tables, defaultHotelId),
             capacity: "4",
             floor: "Ground",
             tableSize: "MEDIUM",
         })
         setAddError("")
         setAddOpen(true)
+        if (defaultHotelId && selectedHotelId !== "ALL" && String(selectedHotelId) !== defaultHotelId) {
+            syncNextNumberForHotel(defaultHotelId)
+        }
     }
 
 useEffect(() => {
@@ -1142,9 +1175,16 @@ return (
                                 </label>
                                 <select
                                     value={addForm.hotelId}
-                                    onChange={(e) =>
-                                        setAddForm((prev) => ({ ...prev, hotelId: e.target.value }))
-                                    }
+                                    onChange={(e) => {
+                                        const nextHotelId = e.target.value
+                                        setAddError("")
+                                        setAddForm((prev) => ({
+                                            ...prev,
+                                            hotelId: nextHotelId,
+                                            number: computeNextTableNumber(tables, nextHotelId),
+                                        }))
+                                        syncNextNumberForHotel(nextHotelId)
+                                    }}
                                     className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#0039a6] focus:outline-none"
                                 >
                                     <option value="">Select outlet</option>

@@ -149,22 +149,33 @@ model Table {
 }
 
 //logs 
+enum AuditActionType {
+  CREATE
+  UPDATE
+  DELETE
+  ORDER
+  AUTH
+  OTHER
+}
+
 model Auditlog {
-  id         String   @id @default(cuid())
+  id         String          @id @default(cuid())
   actorId    Int?
   actorRole  String?
   action     String
+  actionType AuditActionType @default(OTHER)
   entityType String
   entityId   String?
   metadata   Json?
   ip         String?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime        @default(now())
 
   actor   user?  @relation(fields: [actorId], references: [id], onDelete: SetNull)
   hotel   Hotel? @relation(fields: [hotelId], references: [id])
   hotelId Int?
 
   @@index([actorId])
+  @@index([actionType])
   @@index([entityType, entityId])
   @@index([createdAt])
   @@index([hotelId, createdAt])

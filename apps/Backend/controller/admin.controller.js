@@ -6,6 +6,28 @@ import config from "../config/config.js";
 import logAudit from "../config/logs.audit.js"
 
 const ALLOWED_STAFF_ROLES = ["SUPERVISOR", "MANAGER", "CHEF", "WAITER"];
+const ALLOWED_AUDIT_ACTION_TYPES = ["CREATE", "UPDATE", "DELETE", "ORDER", "AUTH", "OTHER"];
+
+const applyAuditQueryFilters = (query, where) => {
+    if (typeof query?.entityType === "string" && query.entityType.trim()) {
+        where.entityType = query.entityType.trim();
+    }
+    if (typeof query?.action === "string" && query.action.trim()) {
+        where.action = query.action.trim();
+    }
+    if (typeof query?.actionType === "string" && query.actionType.trim()) {
+        const normalizedActionType = query.actionType.trim().toUpperCase();
+        if (!ALLOWED_AUDIT_ACTION_TYPES.includes(normalizedActionType)) {
+            return { ok: false, message: `actionType must be one of ${ALLOWED_AUDIT_ACTION_TYPES.join(", ")}` };
+        }
+        where.actionType = normalizedActionType;
+    }
+    const actorId = parsePositiveInt(query?.actorId);
+    if (actorId) {
+        where.actorId = actorId;
+    }
+    return { ok: true };
+};
 
 const parsePositiveInt = (value) => {
     const num = Number(value);
@@ -912,15 +934,12 @@ const getHotelAuditLogs = async (req, res) => {
         const where = {
             hotelId: parsedHotelId
         };
-        if (typeof req.query?.entityType === "string" && req.query.entityType.trim()) {
-            where.entityType = req.query.entityType.trim();
-        }
-        if (typeof req.query?.action === "string" && req.query.action.trim()) {
-            where.action = req.query.action.trim();
-        }
-        const actorId = parsePositiveInt(req.query?.actorId);
-        if (actorId) {
-            where.actorId = actorId;
+        const filterCheck = applyAuditQueryFilters(req.query, where);
+        if (!filterCheck.ok) {
+            return res.status(400).json({
+                success: false,
+                message: filterCheck.message
+            });
         }
 
         const [total, logs] = await Promise.all([
@@ -1001,15 +1020,12 @@ const getOwnerHotelAuditLogs = async (req, res) => {
         if (filterHotelId) {
             where.hotelId = filterHotelId;
         }
-        if (typeof req.query?.entityType === "string" && req.query.entityType.trim()) {
-            where.entityType = req.query.entityType.trim();
-        }
-        if (typeof req.query?.action === "string" && req.query.action.trim()) {
-            where.action = req.query.action.trim();
-        }
-        const actorId = parsePositiveInt(req.query?.actorId);
-        if (actorId) {
-            where.actorId = actorId;
+        const filterCheck = applyAuditQueryFilters(req.query, where);
+        if (!filterCheck.ok) {
+            return res.status(400).json({
+                success: false,
+                message: filterCheck.message
+            });
         }
 
         const [total, logs] = await Promise.all([
@@ -1581,15 +1597,12 @@ const getAuditLogs = async (req, res) => {
         const skip = (page - 1) * limit;
 
         const where = {};
-        if (typeof req.query?.entityType === "string" && req.query.entityType.trim()) {
-            where.entityType = req.query.entityType.trim();
-        }
-        if (typeof req.query?.action === "string" && req.query.action.trim()) {
-            where.action = req.query.action.trim();
-        }
-        const actorId = parsePositiveInt(req.query?.actorId);
-        if (actorId) {
-            where.actorId = actorId;
+        const filterCheck = applyAuditQueryFilters(req.query, where);
+        if (!filterCheck.ok) {
+            return res.status(400).json({
+                success: false,
+                message: filterCheck.message
+            });
         }
 
         const [total, logs] = await Promise.all([
