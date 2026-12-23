@@ -98,6 +98,36 @@ export async function getOwnedHotels() {
     }
 }
 
+export async function createHotel({ name }) {
+    try {
+        const response = await api.post("/api/admin/hotels", { name })
+        return response.data
+    } catch (error) {
+        console.log("Error in api createHotel " + error)
+        throw error
+    }
+}
+
+export async function getHotelInfo(hotelId) {
+    try {
+        const response = await api.get(`/api/admin/hotels/${hotelId}`)
+        return response.data
+    } catch (error) {
+        console.log("Error in api getHotelInfo " + error)
+        throw error
+    }
+}
+
+export async function updateHotelInfo(hotelId, payload) {
+    try {
+        const response = await api.patch(`/api/admin/hotels/${hotelId}`, payload)
+        return response.data
+    } catch (error) {
+        console.log("Error in api updateHotelInfo " + error)
+        throw error
+    }
+}
+
 export async function createHotelStaff(hotelId, { username, email, mobileNo, role }) {
     try {
         const response = await api.post(`/api/admin/hotels/${hotelId}/staff`, { username, email, mobileNo, role })
