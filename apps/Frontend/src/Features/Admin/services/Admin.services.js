@@ -54,12 +54,12 @@ export async function updateStaff({ id, ...updateData }) {
 
 
 //get all audit logs for a the crnt owner
-export async function getAllLogs() {
+export async function getAllLogs(params = {}) {
     try {
-        const response = await api.get(`/api/admin/hotels/audit-logs`)
+        const response = await api.get("/api/admin/hotels/audit-logs", { params })
         return response.data
     } catch (error) {
-        console.log("Error in api update staff " + error)
+        console.log("Error in api getAllLogs " + error)
         throw error
     }
 }
@@ -300,7 +300,6 @@ export async function getTableQrBlob(id) {
     }
 }
 
-
 export async function rotateTableQr(id) {
     try {
         const response = await api.post(`/api/admin/tables/${id}/qr/rotate`)
@@ -310,7 +309,6 @@ export async function rotateTableQr(id) {
         throw error
     }
 }
-
 
 
 
