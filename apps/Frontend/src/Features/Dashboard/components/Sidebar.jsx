@@ -3,11 +3,13 @@ import useAuth from "../../Auth/hooks/useAuth"
 import { NAV } from "../../../app/navConfig"
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
 import { NavLink, useLocation, useNavigate } from "react-router"
+import { useTheme } from "../../../app/themeContext"
 
 const Sidebar = ({ open, onClose }) => {
     const { user, handleLogout } = useAuth()
     const navigate = useNavigate()
     const { pathname } = useLocation()
+    const { isDark } = useTheme()
     const [collapsed, setCollapsed] = useState(false)
     const items = NAV[user?.role] ?? []
 
@@ -32,23 +34,31 @@ const Sidebar = ({ open, onClose }) => {
             {
                 open && <div className="fixed inset-0 z-30 bg-black/40 md:hidden " onClick={onClose} />}
             <aside className={`fixed inset-y-0 left-0 z-40 flex h-full w-60 flex-col rounded-2xl border border-[#111115]/10 bg-[#faf9fc] text-[#111115] shadow-sm transition-all duration-200 dark:border-white/10 dark:bg-[#13131c] dark:text-[#f4f4f8] md:static md:translate-x-0 ${collapsed ? "md:w-20" : "md:w-60"} ${open ? "translate-x-0" : "-translate-x-full"}`}>
-                <div className={`flex h-14 shrink-0 flex-row items-center px-4 ${collapsed ? "justify-between md:justify-center" : "justify-between"}`}>
-
-                    <h2 className={`mt-1 flex flex-row items-center gap-1.5 p-0 text-base font-semibold ${collapsed ? "md:hidden" : ""}`}>
-                        <img src="/spidy_Logo.png" className="ml-1 h-10 w-16 object-contain dark:rounded-lg dark:bg-white/95 dark:px-1" alt="" />
-                        {user?.role}
-                    </h2>
+                <div className={`flex h-14 shrink-0 flex-row items-center justify-between ${collapsed ? "px-4 md:px-2.5" : "px-4"}`}>
+                    <div className="flex items-center">
+                        <img
+                            src={isDark ? "/stardex-dark.png" : "/stardex-light.png"}
+                            alt="starDex"
+                            className={`h-7 w-auto object-contain ${collapsed ? "md:hidden" : ""}`}
+                        />
+                        {collapsed && (
+                            <img
+                                src={isDark ? "/dx-dark.png" : "/dx-light.png"}
+                                alt="Dx"
+                                className="hidden h-5 w-auto object-contain md:block"
+                            />
+                        )}
+                    </div>
                     <button
                         type="button"
                         onClick={() => setCollapsed((prev) => !prev)}
                         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
                         title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                        className="hidden rounded-lg p-1.5 text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white md:inline-flex"
+                        className={`hidden rounded-lg text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white md:inline-flex ${collapsed ? "p-1" : "p-1.5"}`}
                     >
-                        {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+                        {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={18} />}
                     </button>
                     {/* <button className="md:hidden" onClick={onClose}><X size={18} /></button> */}
-
                 </div>
                 <nav className={`flex flex-1 flex-col gap-4 overflow-y-auto py-3 pl-0 ${collapsed ? "pr-3 md:pr-0" : "pr-3"} [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden`}>
                     {sections.map(({ heading, links }, idx) => (
