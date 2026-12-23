@@ -116,10 +116,10 @@ const VerifyEmail = () => {
     }
     return (
         <main>
-            <div className='min-h-screen w-full bg-[#c5bee5] flex justify-center items-center p-4'>
-                <div className="box-container bg-[#ffffff] w-full max-w-[420px] p-6 rounded-lg shadow-md flex flex-col justify-between" >
+            <div className='min-h-screen w-full bg-[#111115] flex justify-center items-center p-4'>
+                <div className="box-container bg-[#ffffff] border border-[#7853e3]/25 text-[#111115] w-full max-w-[420px] p-6 rounded-xl shadow-lg flex flex-col justify-between" >
                     <div>
-                        <h1 className='text-[22px] font-bold'>Verify <span className='text-[#fe4c4d]'>Email!!</span></h1>
+                        <h1 className='text-[22px] font-bold'>Verify <span className='text-[#7853e3]'>Email!!</span></h1>
                         <p className='font-[350] text-sm text-gray-500'>Provide the following information to <span className='font-semibold text-gray-700'>Verify</span> your email</p>
 
                         <div className="form-container mt-6 text-gray-600">
@@ -137,7 +137,7 @@ const VerifyEmail = () => {
                                     <input
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
-                                        className='border border-gray-300 p-[7px] mt-1 w-full rounded focus:outline-none focus:border-[#215df5]'
+                                        className='border border-gray-300 p-[7px] mt-1 w-full rounded focus:outline-none focus:border-[#7853e3]'
                                         type="email"
                                         placeholder='Type Email'
                                         name='email'
@@ -160,7 +160,7 @@ const VerifyEmail = () => {
                                                 onChange={(e) => handleOtpChange(index, e.target.value)}
                                                 onKeyDown={(e) => handleKeyDown(index, e)}
                                                 className="w-11 h-12 rounded-lg border border-gray-300 text-center text-xl 
-                                                font-semibold outline-none focus:border-[#fe4c4d] focus:ring-2 focus:ring-red-100 transition"
+                                                font-semibold outline-none focus:border-[#7853e3] focus:ring-2 focus:ring-[#7853e3]/25 transition"
                                             />
                                         ))}
                                     </div>
@@ -175,7 +175,7 @@ const VerifyEmail = () => {
                                         type="button"
                                         onClick={handleResend}
                                         disabled={timer > 0 || isResending}
-                                        className={`mt-2 text-sm font-semibold transition ${timer > 0 || isResending ? 'cursor-not-allowed text-gray-400' : 'cursor-pointer text-[#fe4c4d] hover:underline'}`}
+                                        className={`mt-2 text-sm font-semibold transition ${timer > 0 || isResending ? 'cursor-not-allowed text-gray-400' : 'cursor-pointer text-[#7853e3] hover:underline'}`}
                                     >
                                         {isResending ? "Sending..." : "Resend OTP"}
                                     </button>
@@ -184,7 +184,7 @@ const VerifyEmail = () => {
                                 <button
                                     type='submit'
                                     disabled={loading}
-                                    className='bg-[#215df5] hover:bg-[#1a4cd2] transition mt-2 h-[40px] text-lg font-medium text-[#f0f0f0] p-1 rounded-[5px] disabled:opacity-50'
+                                    className='btn-purple transition mt-2 h-[40px] text-lg font-medium p-1 rounded-[5px] disabled:opacity-50'
                                 >
                                     {loading ? "Verifying..." : "Verify Email"}
                                 </button>
@@ -195,7 +195,7 @@ const VerifyEmail = () => {
                     </div>
 
                     <div className="mt-2 text-center text-sm">
-                        <p>Didn't have an account? <Link className='text-[#fe4c4d] font-medium hover:underline' to={"/register"}>Register here!!</Link></p>
+                        <p>Didn't have an account? <Link className='text-[#7853e3] font-medium hover:underline' to={"/register"}>Register here!!</Link></p>
                     </div>
                 </div>
             </div>

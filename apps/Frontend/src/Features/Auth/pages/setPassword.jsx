@@ -47,9 +47,9 @@ const SetPassword = () => {
 
     return (
         <main>
-            <div className='h-screen w-full bg-[#c5bee5] justify-items-center content-center'>
-                <div className="box-container bg-[#ffffff] min-h-[400px] w-[430px] p-6 content-between rounded shadow-md" >
-                    <h1 className='text-[22px] font-bold'>Admin invited you as <span className='text-[#fe4c4d]'>Staff Member!!</span></h1>
+            <div className='h-screen w-full bg-[#111115] justify-items-center content-center'>
+                <div className="box-container bg-[#ffffff] border border-[#7853e3]/25 text-[#111115] min-h-[400px] w-[430px] p-6 content-between rounded-xl shadow-lg" >
+                    <h1 className='text-[22px] font-bold'>Admin invited you as <span className='text-[#7853e3]'>Staff Member!!</span></h1>
                     <p className='font-[350]'>Enter password to login as a staff </p>
 
                     {message.text && (
@@ -72,7 +72,7 @@ const SetPassword = () => {
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}
                                     placeholder='New Passwrd'
-                                    className='border border-gray-300 p-[5px] mt-1 w-full rounded'
+                                    className='border border-gray-300 p-[5px] mt-1 w-full rounded focus:outline-none focus:border-[#7853e3]'
                                 />
                             </div>
 
@@ -86,13 +86,13 @@ const SetPassword = () => {
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     placeholder='Conifrm Password'
-                                    className='border border-gray-300 p-[5px] mt-1 w-full rounded'
+                                    className='border border-gray-300 p-[5px] mt-1 w-full rounded focus:outline-none focus:border-[#7853e3]'
                                 />
                             </div>
                             <button
                                 type='submit'
                                 disabled={isPasswordSetting}
-                                className='bg-[#215df5] hover:bg-[#1a4cd2] transition mt-2 h-[36px] text-lg text-[#f0f0f0] p-1 rounded-[5px] disabled:opacity-50'
+                                className='btn-purple transition mt-2 h-[36px] text-lg p-1 rounded-[5px] disabled:opacity-50'
                             >
                                 {isPasswordSetting ? "Setting Password..." : "St Password"}
                             </button>

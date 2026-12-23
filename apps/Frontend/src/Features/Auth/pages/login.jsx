@@ -39,9 +39,9 @@ const Login = () => {
 
   return (
     <main>
-      <div className='h-screen w-full bg-[#c5bee5] justify-items-center content-center'>
-        <div className="box-container bg-[#ffffff] min-h-[430px] w-[420px] p-6 content-between rounded shadow-md" >
-          <h1 className='text-[22px] font-bold'>Welcome <span className='text-[#fe4c4d]'>Back!!</span></h1>
+      <div className='h-screen w-full bg-[#111115] justify-items-center content-center'>
+        <div className="box-container bg-[#ffffff] border border-[#7853e3]/25 text-[#111115] min-h-[430px] w-[420px] p-6 content-between rounded-xl shadow-lg" >
+          <h1 className='text-[22px] font-bold'>Welcome <span className='text-[#7853e3]'>Back!!</span></h1>
           <p className='font-[350]'>Provide following information to <span className='font-semibold'>Login</span></p>
 
           {errorMessage && (
@@ -64,7 +64,7 @@ const Login = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder='Type Email'
-                  className='border border-gray-300 p-[5px] mt-1 w-full rounded'
+                  className='border border-gray-300 p-[5px] mt-1 w-full rounded focus:outline-none focus:border-[#7853e3]'
                 />
               </div>
 
@@ -78,17 +78,17 @@ const Login = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder='Password'
-                  className='border border-gray-300 p-[5px] mt-1 w-full rounded'
+                  className='border border-gray-300 p-[5px] mt-1 w-full rounded focus:outline-none focus:border-[#7853e3]'
                 />
                 <p onClick={handleFPClick} className='flex justify-end cursor-pointer mt-1'>
-                  <span className='text-[#fe4c4d] text-[12px] font-medium hover:underline'>Forgot Password?</span>
+                  <span className='text-[#7853e3] text-[12px] font-medium hover:underline'>Forgot Password?</span>
                 </p>
               </div>
 
               <button
                 type='submit'
                 disabled={islogin}
-                className='bg-[#215df5] hover:bg-[#1a4cd2] transition mt-2 h-[36px] text-lg text-[#f0f0f0] p-1 rounded-[5px] disabled:opacity-50'
+                className='btn-purple transition mt-2 h-[36px] text-lg p-1 rounded-[5px] disabled:opacity-50'
               >
                 {islogin ? "Logging In..." : "Login"}
               </button>
@@ -97,7 +97,7 @@ const Login = () => {
 
           </div>
           <div className="mt-1.5 mb-1.5 ">
-            <p>Didn't have an account? <Link className='text-[#fe4c4d] hover:underline' to={"/register"}>Register here!!</Link></p>
+            <p>Didn't have an account? <Link className='text-[#7853e3] hover:underline' to={"/register"}>Register here!!</Link></p>
           </div>
 
         </div>

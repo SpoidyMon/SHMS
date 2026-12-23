@@ -2,11 +2,12 @@ import { useState } from "react"
 import useAuth from "../../Auth/hooks/useAuth"
 import { NAV } from "../../../app/navConfig"
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
-import { NavLink, useNavigate } from "react-router"
+import { NavLink, useLocation, useNavigate } from "react-router"
 
 const Sidebar = ({ open, onClose }) => {
     const { user, handleLogout } = useAuth()
     const navigate = useNavigate()
+    const { pathname } = useLocation()
     const [collapsed, setCollapsed] = useState(false)
     const items = NAV[user?.role] ?? []
 
@@ -30,11 +31,11 @@ const Sidebar = ({ open, onClose }) => {
         <>
             {
                 open && <div className="fixed inset-0 z-30 bg-black/40 md:hidden " onClick={onClose} />}
-            <aside className={`fixed inset-y-0 left-0 z-40 flex h-full w-60 flex-col rounded-2xl bg-white shadow-sm transition-all duration-200 md:static md:translate-x-0 ${collapsed ? "md:w-20" : "md:w-60"} ${open ? "translate-x-0" : "-translate-x-full"}`}>
+            <aside className={`fixed inset-y-0 left-0 z-40 flex h-full w-60 flex-col rounded-2xl border border-[#111115]/10 bg-[#faf9fc] text-[#111115] shadow-sm transition-all duration-200 dark:border-white/10 dark:bg-[#13131c] dark:text-[#f4f4f8] md:static md:translate-x-0 ${collapsed ? "md:w-20" : "md:w-60"} ${open ? "translate-x-0" : "-translate-x-full"}`}>
                 <div className={`flex h-14 shrink-0 flex-row items-center px-4 ${collapsed ? "justify-between md:justify-center" : "justify-between"}`}>
 
-                    <h2 className={`mt-1 flex flex-row items-center p-0 text-base font-semibold ${collapsed ? "md:hidden" : ""}`}>
-                        <img src="/spidy_Logo.png" className="ml-1 h-10 w-16" alt="" />
+                    <h2 className={`mt-1 flex flex-row items-center gap-1.5 p-0 text-base font-semibold ${collapsed ? "md:hidden" : ""}`}>
+                        <img src="/spidy_Logo.png" className="ml-1 h-10 w-16 object-contain dark:rounded-lg dark:bg-white/95 dark:px-1" alt="" />
                         {user?.role}
                     </h2>
                     <button
@@ -42,50 +43,69 @@ const Sidebar = ({ open, onClose }) => {
                         onClick={() => setCollapsed((prev) => !prev)}
                         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
                         title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                        className="hidden rounded-lg p-1.5 text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 md:inline-flex"
+                        className="hidden rounded-lg p-1.5 text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white md:inline-flex"
                     >
                         {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
                     </button>
                     {/* <button className="md:hidden" onClick={onClose}><X size={18} /></button> */}
 
                 </div>
-                <nav className="flex flex-1 flex-col gap-4 overflow-y-auto p-3  [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                <nav className={`flex flex-1 flex-col gap-4 overflow-y-auto py-3 pl-0 ${collapsed ? "pr-3 md:pr-0" : "pr-3"} [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden`}>
                     {sections.map(({ heading, links }, idx) => (
                         <div
                             key={heading ?? idx}
                             className={`flex flex-col gap-1 ${heading === "Menu" ? "mt-2" : ""} ${heading === "General" ? "mb-2" : ""} ${sections.length > 1 && (heading === "General" || idx === sections.length - 1) ? "mt-auto pt-3" : ""}`}
                         >
                             {heading && (
-                                <p className={`px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-gray-400 ${collapsed ? "md:hidden" : ""}`}>
+                                <p className={`pl-6 pr-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[#111115]/45 dark:text-zinc-500 ${collapsed ? "md:hidden" : ""}`}>
                                     {heading}
                                 </p>
                             )}
                             {links.map(({ label, to, icon: Icon }) =>
                                 to.endsWith("/logout") ? (
-                                    <button
-                                        key={to}
-                                        type="button"
-                                        onClick={onLogout}
-                                        title={collapsed ? label : undefined}
-                                        className={`flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 ${collapsed ? "md:justify-center md:px-2" : ""}`}
-                                    >
-                                        <Icon size={20} className="shrink-0 " />
-                                        <span className={collapsed ? "md:hidden" : ""}>{label}</span>
-                                    </button>
-                                ) : (
-                                    <NavLink
-                                        key={to}
-                                        to={to}
-                                        onClick={onClose}
-                                        title={collapsed ? label : undefined}
-                                        className={({ isActive }) =>
-                                            `flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${collapsed ? "md:justify-center md:px-2" : ""} ${isActive ? "bg-[#d51617] text-white" : "text-gray-700 hover:bg-gray-100"}`
-                                        }
-                                    >
-                                        <Icon size={20} className="shrink-0" />
-                                        <span className={collapsed ? "md:hidden" : ""}>{label}</span>
-                                    </NavLink>
-                                )
+                                    <div key={to} className={`flex flex-col ${collapsed ? "pl-3 md:px-2" : "pl-3"}`}>
+                                        <button
+                                            type="button"
+                                            onClick={onLogout}
+                                            title={collapsed ? label : undefined}
+                                            className={`flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10 ${collapsed ? "md:justify-center md:px-2" : ""}`}
+                                        >
+                                            <Icon size={20} className="shrink-0 " />
+                                            <span className={collapsed ? "md:hidden" : ""}>{label}</span>
+                                        </button>
+                                    </div>
+                                ) : (() => {
+                                    const isSelected = pathname === to || pathname.startsWith(`${to}/`)
+                                    return (
+                                        <div key={to} className={`relative ${collapsed ? "pl-3 md:px-2" : "pl-3"}`}>
+                                            {isSelected && (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[#111115] dark:bg-[#7853e3]"
+                                                />
+                                            )}
+                                            <NavLink
+                                                to={to}
+                                                end
+                                                onClick={(e) => {
+                                                    e.currentTarget.blur()
+                                                    onClose?.()
+                                                }}
+                                                title={collapsed ? label : undefined}
+                                                className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm outline-none ${collapsed ? "md:justify-center md:px-2" : ""} ${isSelected
+                                                    ? "border-[#111115]/10 bg-white font-semibold text-[#111115] shadow-sm dark:border-[#7853e3]/40 dark:bg-[#1f1c2e] dark:text-white"
+                                                    : "border-transparent font-medium text-[#111115]/60 hover:bg-white/70 hover:text-[#111115] dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+                                                    }`}
+                                            >
+                                                <Icon
+                                                    size={20}
+                                                    className={`shrink-0 ${isSelected ? "text-[#7853e3] dark:text-[#9f7ff5]" : "text-[#111115]/55 dark:text-zinc-400"}`}
+                                                />
+                                                <span className={collapsed ? "md:hidden" : ""}>{label}</span>
+                                            </NavLink>
+                                        </div>
+                                    )
+                                })()
                             )}
                         </div>
                     ))}

@@ -1,4 +1,109 @@
 @import "tailwindcss";
-*{
+@custom-variant dark (&:where(.dark, .dark *));
+
+* {
     font-family: sans-serif;
+}
+
+@layer components {
+    .btn-purple {
+        background: linear-gradient(180deg, #835ef0 0%, #633ad6 100%);
+        border: 1px solid #532dc4;
+        color: #ffffff;
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.28),
+            0 1px 2px rgba(17, 17, 21, 0.18);
+    }
+
+    .btn-purple:hover:not(:disabled) {
+        background: linear-gradient(180deg, #8f6bf5 0%, #6d45df 100%);
+    }
+
+    .btn-purple:active:not(:disabled) {
+        background: linear-gradient(180deg, #6d45df 0%, #5831c8 100%);
+    }
+}
+
+html.dark {
+    color-scheme: dark;
+}
+
+:where(html.dark) .bg-white {
+    background-color: #171721;
+}
+
+:where(html.dark) .bg-white\/70 {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+:where(html.dark) .bg-gray-50,
+:where(html.dark) .bg-gray-50\/70,
+:where(html.dark) .bg-slate-50,
+:where(html.dark) .bg-slate-50\/70 {
+    background-color: #1d1d29;
+}
+
+:where(html.dark) .bg-gray-100,
+:where(html.dark) .bg-gray-100\/80,
+:where(html.dark) .bg-slate-100 {
+    background-color: #232332;
+}
+
+:where(html.dark) .hover\:bg-gray-50:hover,
+:where(html.dark) .hover\:bg-gray-100:hover,
+:where(html.dark) .hover\:bg-slate-200:hover,
+:where(html.dark) .hover\:bg-gray-200\/70:hover {
+    background-color: #2b2b3d;
+}
+
+:where(html.dark) .border-gray-100,
+:where(html.dark) .border-gray-200,
+:where(html.dark) .border-gray-300,
+:where(html.dark) .border-\[\#111115\]\/10,
+:where(html.dark) .border-\[\#111115\]\/20 {
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+:where(html.dark) .divide-gray-100 > :not(:last-child) {
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+:where(html.dark) .text-\[\#111115\],
+:where(html.dark) .text-gray-900,
+:where(html.dark) .text-gray-800 {
+    color: #f4f4f8;
+}
+
+:where(html.dark) .text-gray-700,
+:where(html.dark) .text-slate-700 {
+    color: #d6d6e4;
+}
+
+:where(html.dark) .text-gray-600,
+:where(html.dark) .text-slate-600 {
+    color: #a9a9bd;
+}
+
+:where(html.dark) .text-gray-500,
+:where(html.dark) .text-gray-400 {
+    color: #8c8ca3;
+}
+
+:where(html.dark) .text-black\/70 {
+    color: rgba(244, 244, 248, 0.72);
+}
+
+:where(html.dark) .bg-\[\#f3efff\] {
+    background-color: rgba(120, 83, 227, 0.18);
+}
+
+:where(html.dark) input,
+:where(html.dark) select,
+:where(html.dark) textarea {
+    color: #f4f4f8;
+}
+
+:where(html.dark) select option {
+    background-color: #171721;
+    color: #f4f4f8;
 }

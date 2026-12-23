@@ -10,7 +10,7 @@ const Protected = ({ roles = [], children }) => {
     if (error) return (
         <div className="flex h-screen flex-col items-center justify-center gap-3">
             <p>Can't reach the server.</p>
-            <button className="rounded bg-[#215df5] px-4 py-1 text-white" onClick={() => window.location.reload()}>Retry</button>
+            <button className="btn-purple rounded px-4 py-1" onClick={() => window.location.reload()}>Retry</button>
         </div>
     )
     if (!user) {

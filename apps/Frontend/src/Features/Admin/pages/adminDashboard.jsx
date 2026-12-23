@@ -134,8 +134,8 @@ const AdminDashboard = () => {
             count: occupiedTables,
             percent: getPercent(occupiedTables),
             icon: <PersonSitting className="h-5 w-5" />,
-            trackClass: "bg-[#f3f3f3]",
-            fillClass: "bg-[#d51617]"
+            trackClass: "bg-[#f3efff]",
+            fillClass: "bg-[#7853e3]"
         },
         {
             key: "available",
@@ -143,8 +143,8 @@ const AdminDashboard = () => {
             count: availableTables,
             percent: getPercent(availableTables),
             icon: <img src="/chair.png" alt="available tables" className="h-5 w-5" />,
-            trackClass: "bg-[#f3f3f3]",
-            fillClass: "bg-[#d51617]"
+            trackClass: "bg-[#f3efff]",
+            fillClass: "bg-[#7853e3]"
         }
     ]
 
@@ -153,7 +153,7 @@ const AdminDashboard = () => {
             <div className="statics-card grid shrink-0 grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
                 {/* //tables stat */}
                 <div className="flex flex-col justify-between h-[160px] rounded-2xl bg-white p-5 shadow-sm">
-                    <span className="flex flex-row justify-between items-center pb-1"><p className="opacity-70">Total Tables : <span className="font-bold text-xl ">{totaltables}</span></p> <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><img src="/table.png" className="h-6 w-6 " alt="Tables" /></div></span>
+                    <span className="flex flex-row justify-between items-center pb-1"><p className="opacity-70">Total Tables : <span className="font-bold text-xl ">{totaltables}</span></p> <div className="p-1.5 rounded-2xl bg-[#f3efff] text-[#7853e3]"><img src="/table.png" className="h-6 w-6 " alt="Tables" /></div></span>
                     <div className="flex flex-col gap-2 pb-1">
                         <div className="occupancy flex flex-col gap-2 pb-2">
                             {tableBars.map(({ key, label, count, percent, icon, trackClass, fillClass }) => (
@@ -178,21 +178,21 @@ const AdminDashboard = () => {
                 </div>
                 {/* staff stat */}
                 <div className="flex flex-col h-[160px] rounded-2xl bg-white p-5 shadow-sm">
-                    <span className="flex flex-row justify-between items-center pb-1"><p className="opacity-70">Total Staff : <span className="font-bold text-xl ">{staffCount}</span></p> <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><UsersRound className="h-6 w-6 " /></div></span>
+                    <span className="flex flex-row justify-between items-center pb-1"><p className="opacity-70">Total Staff : <span className="font-bold text-xl ">{staffCount}</span></p> <div className="p-1.5 rounded-2xl bg-[#f3efff] text-[#7853e3]"><UsersRound className="h-6 w-6 " /></div></span>
 
                     <div className="staff flex flex-col items-center gap-1.5 justify-between pb-3">
                         <span className="flex flex-row justify-between  h-6 w-70 pl-2"><p className="font-semibold text-[22px]">Active : </p> <p className="text-xl font-bold pr-5">{activestaff}</p></span>
-                        <span className="flex flex-row justify-between  h-6 w-70 pl-2"><p className="font-semibold text-[22px]">Ousted<span className="font-semibold text-[#d51617] text-xl">/</span>Supended : </p> <p className="text-xl font-bold pr-5 text-[#d51617]">{inactivestaff}</p></span>
+                        <span className="flex flex-row justify-between  h-6 w-70 pl-2"><p className="font-semibold text-[22px]">Ousted<span className="font-semibold text-[#7853e3] text-xl">/</span>Supended : </p> <p className="text-xl font-bold pr-5 text-[#7853e3]">{inactivestaff}</p></span>
                     </div>
 
                     <div className="flex flex-row justify-between items-center"><span className="opacity-70 text-xs flex flex-row items-center gap-1">Pending Invites : <span className="flex flex-row items-center text-[14px] font-bold ">{invitedStaff}</span></span></div>
                 </div>
                 {/* Menu Audits */}
                 <div className="flex flex-col h-[160px] rounded-2xl bg-white p-5 shadow-sm">
-                    <span className="flex flex-row justify-between items-center pb-0.5"><p className="opacity-70">Listed Menu Items : <span className="font-bold text-xl ">{totalMenuItems}</span></p> <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><img src="/menu.png" className="h-6 w-6 " alt="menu" /></div></span>
+                    <span className="flex flex-row justify-between items-center pb-0.5"><p className="opacity-70">Listed Menu Items : <span className="font-bold text-xl ">{totalMenuItems}</span></p> <div className="p-1.5 rounded-2xl bg-[#f3efff] text-[#7853e3]"><img src="/menu.png" className="h-6 w-6 " alt="menu" /></div></span>
                     <div className="in-serving items-center justify-between flex flex-row">
                         <div className="flex flex-col gap-0 pb-[2px]">
-                            <p className="text-3xl font-bold">In <span className="bg-amber-200 h-4 w-24 text-xl px-3 py-0.5 mr-2 ml-1 rounded-2xl">cooking</span> <br />Serving</p>
+                            <p className="text-3xl font-bold">In <span className="bg-[#7853e3]/15 text-[#623fd1] h-4 w-24 text-xl px-3 py-0.5 mr-2 ml-1 rounded-2xl">cooking</span> <br />Serving</p>
                         </div>
                         <div className="in-servingcount">
                             <p className="text-6xl font-semibold pr-7">{servingMenuItems}</p>
@@ -205,7 +205,7 @@ const AdminDashboard = () => {
 
                 {/* Revenue */}
                 <div className="flex flex-col h-[160px] rounded-2xl bg-white p-5 shadow-sm">
-                    <span className="flex flex-row justify-between items-center"><p className="opacity-70">Total Revenue</p>  <div className="p-1.5 rounded-2xl bg-[#f3f3f3]"><IndianRupee className="h-5 w-5 " /></div></span>
+                    <span className="flex flex-row justify-between items-center"><p className="opacity-70">Total Revenue</p>  <div className="p-1.5 rounded-2xl bg-[#f3efff] text-[#7853e3]"><IndianRupee className="h-5 w-5 " /></div></span>
                     <div className="crnt-revenue items-center  h-[70px] w-[250px]">
                         <span className="flex flex-row items-start"> <IndianRupee className="h-20 w-8 pb-4  " /><p className="text-[45px] font-[550] pb-3"> 8,22,000</p></span>
                     </div>
@@ -256,7 +256,7 @@ const AdminDashboard = () => {
 
                     <div className="hotel-list flex min-h-[340px] h-full flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 shadow-sm">
                         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-                            <div className="sticky top-0 z-10 grid w-full grid-cols-[minmax(0,0.75fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,0.95fr)_minmax(0,1.15fr)] items-center gap-2 rounded-xl bg-gray-100 px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">
+                            <div className="sticky top-0 z-10 grid w-full grid-cols-[minmax(0,0.75fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,0.95fr)_minmax(0,1.15fr)] items-center gap-2 rounded-xl bg-gray-100 px-3 py-3 text-[13px] font-semibold uppercase tracking-wide text-gray-600">
                                 <p className="truncate">Entity ID</p>
                                 <p className="truncate">Entity Type</p>
                                 <p className="truncate pl-6">Action</p>
@@ -294,7 +294,7 @@ const AdminDashboard = () => {
                                     }) => (
                                         <div
                                             key={id}
-                                            className=" bg-gray-100 rounded-2xl grid w-full grid-cols-[minmax(0,0.75fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,0.95fr)_minmax(0,1.15fr)] items-center gap-2 px-3 py-1.5 my-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-50"
+                                            className=" bg-gray-100 rounded-2xl grid w-full grid-cols-[minmax(0,0.75fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,0.95fr)_minmax(0,1.15fr)] items-center gap-2 px-3 py-2 my-1.5 text-[15px] text-gray-700 transition-colors hover:bg-gray-50"
                                         >
                                             <p className="truncate pl-4 font-medium text-gray-800" title={String(entityId)}>{entityId}</p>
                                             <p className="truncate">{entityType}</p>
@@ -302,13 +302,13 @@ const AdminDashboard = () => {
                                             <p className="truncate" title={doerEmail || doer}>{doer}</p>
                                             <p className="truncate pl-5 text-gray-500">{doerId}</p>
                                             <div className="min-w-0">
-                                                <span className="inline-block max-w-full truncate rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-700">
+                                                <span className="inline-block max-w-full truncate rounded-full bg-[#7853e3]/15 px-2.5 py-0.5 text-[13px] font-medium text-[#623fd1]">
                                                     {actorRole}
                                                 </span>
                                             </div>
                                             <div className="flex min-w-0 flex-col gap-0.5">
                                                 <p className="truncate font-medium text-gray-700">{date}</p>
-                                                <p className="truncate text-xs text-gray-400">{time}</p>
+                                                <p className="truncate text-[13px] text-gray-400">{time}</p>
                                             </div>
                                         </div>
                                     ))}

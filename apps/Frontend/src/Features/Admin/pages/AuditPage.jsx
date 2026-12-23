@@ -4,7 +4,7 @@ import { getAllLogs, getOwnedHotels } from "../services/Admin.services"
 
 const ACTION_TYPE_BADGE = {
     CREATE: "bg-emerald-100 text-emerald-700",
-    UPDATE: "bg-indigo-100 text-indigo-700",
+    UPDATE: "bg-[#7853e3]/15 text-[#623fd1]",
     DELETE: "bg-rose-100 text-rose-700",
     ORDER: "bg-amber-100 text-amber-800",
     AUTH: "bg-slate-200 text-slate-700",
@@ -64,8 +64,8 @@ const TABLE_COLUMNS = [
 
 const DetailRow = ({ label, value, mono = false }) => (
     <div className="flex items-baseline justify-between gap-3 border-b border-gray-100 py-1.5">
-        <span className="shrink-0 text-xs font-medium text-gray-400 ">{label}</span>
-        <span className={`truncate text-right text-xs font-medium text-gray-800 ${mono ? "font-mono" : ""}`}
+        <span className="shrink-0 text-[13px] font-medium text-gray-400 ">{label}</span>
+        <span className={`truncate text-right text-[13px] font-medium text-gray-800 ${mono ? "font-mono" : ""}`}
             title={String(value ?? "-")}>
             {value ?? "-"}
         </span>
@@ -271,7 +271,7 @@ const AuditPage = () => {
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     placeholder="Search by email, user, action..."
-                                    className="h-9 w-60 rounded-lg border border-gray-200 bg-white pl-9 pr-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#0039a6] focus:outline-none"
+                                    className="h-9 w-60 rounded-lg border border-gray-200 bg-white pl-9 pr-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#7853e3] focus:outline-none"
                                 />
                             </div>
 
@@ -281,7 +281,7 @@ const AuditPage = () => {
                                     aria-label="Time range"
                                     value={timeRange}
                                     onChange={(e) => setTimeRange(e.target.value)}
-                                    className="h-9 rounded-lg border border-gray-200 bg-white pl-8 pr-3 text-sm font-medium text-gray-700 focus:border-[#0039a6] focus:outline-none"
+                                    className="h-9 rounded-lg border border-gray-200 bg-white pl-8 pr-3 text-sm font-medium text-gray-700 focus:border-[#7853e3] focus:outline-none"
                                 >
                                     {TIME_RANGES.map((r) => (
                                         <option key={r.value} value={r.value}>
@@ -295,8 +295,8 @@ const AuditPage = () => {
                                 type="button"
                                 onClick={() => setShowFilters((s) => !s)}
                                 className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors ${showFilters
-                                    ? "border-[#0039a6] bg-blue-50 text-[#0039a6]"
-                                    : "border-transparent text-[#0039a6] hover:bg-blue-50"
+                                    ? "border-[#7853e3] bg-[#f3efff] text-[#623fd1]"
+                                    : "border-transparent text-[#623fd1] hover:bg-[#f3efff]"
                                     }`}
                             >
                                 <Filter className="h-4 w-4" />
@@ -329,7 +329,7 @@ const AuditPage = () => {
                                     title="Toggle columns"
                                     onClick={() => setShowColumnMenu((s) => !s)}
                                     className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${showColumnMenu
-                                        ? "border-[#0039a6] bg-blue-50 text-[#0039a6]"
+                                        ? "border-[#7853e3] bg-[#f3efff] text-[#623fd1]"
                                         : "border-gray-200 text-gray-600 hover:bg-gray-50"
                                         }`}
                                 >
@@ -350,7 +350,7 @@ const AuditPage = () => {
                                                     type="checkbox"
                                                     checked={visibleCols[col.key]}
                                                     onChange={() => toggleColumn(col.key)}
-                                                    className="size-3.5 accent-[#0039a6]"
+                                                    className="size-3.5 accent-[#7853e3]"
                                                 />
                                                 <span>{col.label}</span>
                                             </label>
@@ -422,7 +422,7 @@ const AuditPage = () => {
                                     setSelectedEntityType("ALL")
                                     setPage(1)
                                 }}
-                                className="ml-auto text-xs font-semibold text-[#0039a6] hover:underline"
+                                className="ml-auto text-xs font-semibold text-[#623fd1] hover:underline"
                             >
                                 Clear all
                             </button>
@@ -433,7 +433,7 @@ const AuditPage = () => {
                 {/* Table Area */}
                 <div className="min-h-0 flex-1 overflow-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                     <table className="w-full min-w-[920px] border-collapse text-left">
-                        <thead className="sticky top-0 z-10 border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-600">
+                        <thead className="sticky top-0 z-10 border-b border-gray-200 bg-gray-50 text-[13px] font-semibold text-gray-600">
                             <tr>
                                 <th className="w-10 px-3 py-3" />
                                 {visibleCols.date && <th className="px-3 py-3">Date &amp; time</th>}
@@ -491,46 +491,46 @@ const AuditPage = () => {
                                                     )}
                                                 </td>
                                                 {visibleCols.date && (
-                                                    <td className="whitespace-nowrap px-3 py-3 text-xs text-gray-600">
+                                                    <td className="whitespace-nowrap px-3 py-3.5 text-sm text-gray-600">
                                                         {formatDateTime(log.createdAt)}
                                                     </td>
                                                 )}
                                                 {visibleCols.action && (
-                                                    <td className="px-3 py-3">
+                                                    <td className="px-3 py-3.5">
                                                         <span
-                                                            className={`inline-block rounded-md px-2.5 py-0.5 text-xs font-medium ${badgeClass}`}
+                                                            className={`inline-block rounded-md px-2.5 py-0.5 text-[13px] font-medium ${badgeClass}`}
                                                         >
                                                             {formatActionLabel(log.action)}
                                                         </span>
                                                     </td>
                                                 )}
                                                 {visibleCols.actionType && (
-                                                    <td className="px-3 py-3 text-xs font-semibold text-gray-600">
+                                                    <td className="px-3 py-3.5 text-sm font-semibold text-gray-600">
                                                         {log.actionType || "OTHER"}
                                                     </td>
                                                 )}
                                                 {visibleCols.email && (
-                                                    <td className="max-w-[180px] truncate px-3 py-3 text-xs text-gray-700">
+                                                    <td className="max-w-[200px] truncate px-3 py-3.5 text-sm text-gray-700">
                                                         {log.actor?.email ?? log.actor?.username ?? "System"}
                                                     </td>
                                                 )}
                                                 {visibleCols.role && (
-                                                    <td className="px-3 py-3 text-xs text-gray-500">
+                                                    <td className="px-3 py-3.5 text-sm text-gray-500">
                                                         {log.actorRole ?? log.actor?.role ?? "-"}
                                                     </td>
                                                 )}
                                                 {visibleCols.entityType && (
-                                                    <td className="px-3 py-3 text-xs text-gray-700">
+                                                    <td className="px-3 py-3.5 text-sm text-gray-700">
                                                         {log.entityType}
                                                     </td>
                                                 )}
                                                 {visibleCols.itemName && (
-                                                    <td className="max-w-[180px] truncate px-3 py-3 text-xs text-gray-700">
+                                                    <td className="max-w-[200px] truncate px-3 py-3.5 text-sm text-gray-700">
                                                         {getTargetSummary(log)}
                                                     </td>
                                                 )}
                                                 {visibleCols.hotel && (
-                                                    <td className="max-w-[150px] truncate px-3 py-3 text-xs text-gray-700">
+                                                    <td className="max-w-[170px] truncate px-3 py-3.5 text-sm text-gray-700">
                                                         {log.hotel?.name ?? "-"}
                                                     </td>
                                                 )}
@@ -626,7 +626,7 @@ const AuditPage = () => {
                                     setLimit(Number(e.target.value))
                                     setPage(1)
                                 }}
-                                className="h-7 rounded-md border border-gray-200 bg-white px-2 text-xs font-medium text-gray-700 focus:border-[#0039a6] focus:outline-none"
+                                className="h-7 rounded-md border border-gray-200 bg-white px-2 text-xs font-medium text-gray-700 focus:border-[#7853e3] focus:outline-none"
                             >
                                 <option value={25}>25</option>
                                 <option value={50}>50</option>

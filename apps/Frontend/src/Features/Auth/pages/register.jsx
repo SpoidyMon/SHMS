@@ -34,9 +34,9 @@ const Register = () => {
 
     return (
         <main>
-            <div className='h-screen w-full bg-[#c5bee5] justify-items-center content-center'>
-                <div className="box-container bg-[#ffffff] min-h-[600px] w-[420px] p-6 rounded shadow-md" >
-                    <h1 className='text-[22px] font-bold'>Let's <span className='text-[#fe4c4d]'>Get Started!</span></h1>
+            <div className='h-screen w-full bg-[#111115] justify-items-center content-center'>
+                <div className="box-container bg-[#ffffff] border border-[#7853e3]/25 text-[#111115] min-h-[600px] w-[420px] p-6 rounded-xl shadow-lg" >
+                    <h1 className='text-[22px] font-bold'>Let's <span className='text-[#7853e3]'>Get Started!</span></h1>
                     <p className='font-[350]'>Provide following information to <span className='font-semibold'>Sign Up</span></p>
 
                     {errorMessage && (
@@ -58,7 +58,7 @@ const Register = () => {
                                     value={username}
                                     onChange={(e) => setUsername(e.target.value)}
                                     placeholder='Type Username'
-                                    className='border border-gray-300 p-[5px] mt-1 w-full rounded'
+                                    className='border border-gray-300 p-[5px] mt-1 w-full rounded focus:outline-none focus:border-[#7853e3]'
                                 />
                             </div>
 
@@ -72,7 +72,7 @@ const Register = () => {
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     placeholder='Type Email'
-                                    className='border border-gray-300 p-[5px] mt-1 w-full rounded'
+                                    className='border border-gray-300 p-[5px] mt-1 w-full rounded focus:outline-none focus:border-[#7853e3]'
                                 />
                             </div>
 
@@ -85,7 +85,7 @@ const Register = () => {
                                     value={mobileNo}
                                     onChange={(e) => setMobileNo(e.target.value)}
                                     placeholder='Type Mobile Number'
-                                    className='border border-gray-300 p-[5px] mt-1 w-full rounded'
+                                    className='border border-gray-300 p-[5px] mt-1 w-full rounded focus:outline-none focus:border-[#7853e3]'
                                 />
                             </div>
 
@@ -96,7 +96,7 @@ const Register = () => {
                                     name="role"
                                     value={role}
                                     onChange={(e) => setRole(e.target.value)}
-                                    className='border border-gray-300 p-[5px] mt-1 w-full rounded'
+                                    className='border border-gray-300 p-[5px] mt-1 w-full rounded focus:outline-none focus:border-[#7853e3]'
                                 >
                                     <option value="" disabled className=' text-gray-400'>Select a Role</option>
                                     <option value="ADMIN">ADMIN</option>
@@ -117,7 +117,7 @@ const Register = () => {
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder='Password'
-                                    className='border border-gray-300 p-[5px] mt-1 w-full rounded'
+                                    className='border border-gray-300 p-[5px] mt-1 w-full rounded focus:outline-none focus:border-[#7853e3]'
                                 />
                             </div>
 
@@ -125,7 +125,7 @@ const Register = () => {
                             <button
                                 type='submit'
                                 disabled={isRegistering}
-                                className='bg-[#215df5] hover:bg-[#1a4cd2] transition mt-2 h-[36px] text-lg text-[#f0f0f0] p-1 rounded-[5px] disabled:opacity-50'
+                                className='btn-purple transition mt-2 h-[36px] text-lg p-1 rounded-[5px] disabled:opacity-50'
                             >
                                 {isRegistering ? "Registering..." : "Register Now"}
                             </button>
@@ -133,7 +133,7 @@ const Register = () => {
                         </form>
                     </div>
                     <div className="mt-1.5">
-                        <p>Already have an account? <Link className='text-[#fe4c4d] hover:underline' to={"/login"}>Login Now!!</Link></p>
+                        <p>Already have an account? <Link className='text-[#7853e3] hover:underline' to={"/login"}>Login Now!!</Link></p>
                     </div>
 
                 </div>

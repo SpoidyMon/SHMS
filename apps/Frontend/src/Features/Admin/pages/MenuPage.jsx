@@ -629,7 +629,7 @@ const MenuPage = () => {
                                 <button
                                     type="button"
                                     onClick={clearAllFilters}
-                                    className="text-xs font-semibold text-[#d42e2e] hover:underline"
+                                    className="text-xs font-semibold text-[#623fd1] hover:underline"
                                 >Reset</button>
                             )
                         }
@@ -643,7 +643,7 @@ const MenuPage = () => {
                                 setSelectedHotelId(e.target.value)
                                 setSelectedCategories([])
                             }}
-                            className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2.5 text-sm font-medium text-gray-700 focus:border-[#d42e2e] focus:outline-none"
+                            className="h-9 w-full rounded-lg border border-gray-200 bg-white px-2.5 text-sm font-medium text-gray-700 focus:border-[#7853e3] focus:outline-none"
                         >
                             <option value="ALL">All Properties</option>
                             {hotels.map((hotel) => (
@@ -659,7 +659,7 @@ const MenuPage = () => {
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Search dish or category..."
-                                className="h-9 w-full rounded-lg border border-gray-200 bg-white pl-8 pr-2.5 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#d42e2e] focus:outline-none"
+                                className="h-9 w-full rounded-lg border border-gray-200 bg-white pl-8 pr-2.5 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#7853e3] focus:outline-none"
                             />
                         </div>
                     </div>
@@ -720,7 +720,7 @@ const MenuPage = () => {
                                                         name={filter.type === "single" ? filter.title : undefined}
                                                         checked={checked}
                                                         onChange={handleSelect}
-                                                        className="size-4 shrink-0 cursor-pointer accent-[#d42e2e]"
+                                                        className="size-4 shrink-0 cursor-pointer accent-[#7853e3]"
                                                     />
                                                     <span className="truncate">{option.label}</span>
 
@@ -745,21 +745,21 @@ const MenuPage = () => {
                             <button
                                 type="button"
                                 onClick={() => openModal("add")}
-                                className="whitespace-nowrap rounded-lg bg-[#d42e2e] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#b92525]"
+                                className="btn-purple whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium"
                             >
                                 + Add Item
                             </button>
                             <button
                                 type="button"
                                 onClick={() => openModal("categories")}
-                                className="whitespace-nowrap rounded-lg bg-[#d42e2e] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#b92525]"
+                                className="btn-purple whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium"
                             >
                                 Edit Category
                             </button>
                             <button
                                 type="button"
                                 onClick={() => openModal("suggestions")}
-                                className="whitespace-nowrap rounded-lg bg-[#d42e2e] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#b92525]"
+                                className="btn-purple whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium"
                             >
                                 New Sugg&apos;s ({kitchenSuggestions.length})
                             </button>
@@ -819,7 +819,7 @@ const MenuPage = () => {
                                                         {item.name}
                                                     </h3>
                                                     {item.newListing && (
-                                                        <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                                        <span className="shrink-0 rounded-full bg-[#7853e3]/15 px-2 py-0.5 text-[10px] font-semibold text-[#623fd1]">
                                                             NEW
                                                         </span>
                                                     )}
@@ -841,7 +841,7 @@ const MenuPage = () => {
                                                     >
                                                         {item.isAvailable ? "Available" : "Out of stock"}
                                                     </span>
-                                                    <span className="text-lg font-bold text-orange-600">
+                                                    <span className="text-lg font-bold text-[#7853e3]">
                                                         ₹{(item.price / 100).toFixed(0)}
                                                     </span>
                                                 </div>
@@ -850,14 +850,14 @@ const MenuPage = () => {
                                                     <button
                                                         type="button"
                                                         onClick={() => openModal("details", item)}
-                                                        className="flex-1 rounded-lg bg-orange-100 py-2 text-sm font-medium text-orange-700 hover:bg-orange-200"
+                                                        className="flex-1 rounded-lg bg-[#7853e3]/12 py-2 text-sm font-medium text-[#623fd1] hover:bg-[#7853e3]/20 dark:bg-[#7853e3]/25 dark:text-[#c7b3ff]"
                                                     >
                                                         Details
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => openModal("edit", item)}
-                                                        className="flex-1 rounded-lg bg-orange-500 py-2 text-sm font-medium text-white hover:bg-orange-600"
+                                                        className="btn-purple flex-1 rounded-lg py-2 text-sm font-medium"
                                                     >
                                                         Edit
                                                     </button>
@@ -941,7 +941,7 @@ const MenuPage = () => {
                                                         {item.hotel?.name ? ` • ${item.hotel.name}` : ""}
                                                         {" • "}
                                                         <span
-                                                            className="font-semibold text-orange-600"
+                                                            className="font-semibold text-[#7853e3]"
                                                         >  ₹{(item.price / 100).toFixed(0)}</span>
                                                     </p>
                                                     <p className="mt-1 line-clamp-2 text-xs text-gray-600">{item.description}</p>
@@ -998,7 +998,7 @@ const MenuPage = () => {
                                             {selectedItem.isVeg === "VEG" ? "VEG" : "NON-VEG"}
                                         </span>
                                         {selectedItem.newListing && (
-                                            <span className="absolute right-3 top-3 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                                            <span className="absolute right-3 top-3 rounded-full bg-[#7853e3]/15 px-2.5 py-0.5 text-xs font-semibold text-[#623fd1]">
                                                 NEW SUGGESTION
                                             </span>
                                         )}
@@ -1014,7 +1014,7 @@ const MenuPage = () => {
                                                 {selectedItem.hotel?.name ? ` • ${selectedItem.hotel.name}` : ""}
                                             </p>
                                         </div>
-                                        <span className="text-2xl font-bold text-orange-600">
+                                        <span className="text-2xl font-bold text-[#7853e3]">
                                             ₹{(selectedItem.price / 100).toFixed(0)}
                                         </span>
                                     </div>
@@ -1050,7 +1050,7 @@ const MenuPage = () => {
                                         <button
                                             type="button"
                                             onClick={() => openModal("edit", selectedItem)}
-                                            className="flex-1 rounded-lg bg-orange-500 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+                                            className="btn-purple flex-1 rounded-lg py-2 text-sm font-semibold"
                                         >
                                             Edit Item
                                         </button>
@@ -1100,7 +1100,7 @@ const MenuPage = () => {
                                             onChange={(e) =>
                                                 setEditForm((prev) => ({ ...prev, price: e.target.value }))
                                             }
-                                            className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#d42e2e] focus:outline-none"
+                                            className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                         />
                                     </div>
 
@@ -1117,7 +1117,7 @@ const MenuPage = () => {
                                                     description: e.target.value,
                                                 }))
                                             }
-                                            className="w-full rounded-lg border border-gray-200 p-2.5 text-sm text-gray-800 focus:border-[#d42e2e] focus:outline-none"
+                                            className="w-full rounded-lg border border-gray-200 p-2.5 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                         />
                                     </div>
 
@@ -1131,7 +1131,7 @@ const MenuPage = () => {
                                             onChange={(e) =>
                                                 setEditForm((prev) => ({ ...prev, image: e.target.value }))
                                             }
-                                            className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#d42e2e] focus:outline-none"
+                                            className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                         />
                                     </div>
 
@@ -1153,14 +1153,14 @@ const MenuPage = () => {
                                                     newListing: e.target.checked,
                                                 }))
                                             }
-                                            className="size-4 accent-[#d42e2e]"
+                                            className="size-4 accent-[#7853e3]"
                                         />
                                     </label>
 
                                     <button
                                         type="submit"
                                         disabled={actionLoading}
-                                        className="w-full rounded-lg bg-[#d42e2e] py-2 text-sm font-semibold text-white hover:bg-[#b92525] disabled:opacity-60"
+                                        className="btn-purple w-full rounded-lg py-2 text-sm font-semibold disabled:opacity-60"
                                     >
                                         {actionLoading ? "Saving..." : "Save Changes"}
                                     </button>
@@ -1203,7 +1203,7 @@ const MenuPage = () => {
                                                         categoryId: "",
                                                     }))
                                                 }}
-                                                className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#d42e2e] focus:outline-none"
+                                                className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                             >
                                                 <option value="">Select property</option>
                                                 {hotels.map((hotel) => (
@@ -1224,7 +1224,7 @@ const MenuPage = () => {
                                                 onChange={(e) =>
                                                     setAddForm((prev) => ({ ...prev, categoryId: e.target.value }))
                                                 }
-                                                className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#d42e2e] focus:outline-none disabled:bg-gray-100"
+                                                className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none disabled:bg-gray-100"
                                             >
                                                 <option value="">
                                                     {categoriesLoading ? "Loading..." : "Select category"}
@@ -1249,7 +1249,7 @@ const MenuPage = () => {
                                             onChange={(e) =>
                                                 setAddForm((prev) => ({ ...prev, name: e.target.value }))
                                             }
-                                            className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#d42e2e] focus:outline-none"
+                                            className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                         />
                                     </div>
 
@@ -1267,7 +1267,7 @@ const MenuPage = () => {
                                                 onChange={(e) =>
                                                     setAddForm((prev) => ({ ...prev, price: e.target.value }))
                                                 }
-                                                className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#d42e2e] focus:outline-none"
+                                                className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                             />
                                         </div>
 
@@ -1280,7 +1280,7 @@ const MenuPage = () => {
                                                 onChange={(e) =>
                                                     setAddForm((prev) => ({ ...prev, isVeg: e.target.value }))
                                                 }
-                                                className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#d42e2e] focus:outline-none"
+                                                className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                             >
                                                 <option value="VEG">VEG</option>
                                                 <option value="NONVEG">NON-VEG</option>
@@ -1299,7 +1299,7 @@ const MenuPage = () => {
                                             onChange={(e) =>
                                                 setAddForm((prev) => ({ ...prev, description: e.target.value }))
                                             }
-                                            className="w-full rounded-lg border border-gray-200 p-2.5 text-sm text-gray-800 focus:border-[#d42e2e] focus:outline-none"
+                                            className="w-full rounded-lg border border-gray-200 p-2.5 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                         />
                                     </div>
 
@@ -1313,7 +1313,7 @@ const MenuPage = () => {
                                             onChange={(e) =>
                                                 setAddForm((prev) => ({ ...prev, image: e.target.value }))
                                             }
-                                            className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#d42e2e] focus:outline-none"
+                                            className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                         />
                                     </div>
 
@@ -1332,7 +1332,7 @@ const MenuPage = () => {
                                             onChange={(e) =>
                                                 setAddForm((prev) => ({ ...prev, newListing: e.target.checked }))
                                             }
-                                            className="size-4 accent-[#d42e2e]"
+                                            className="size-4 accent-[#7853e3]"
                                         />
                                     </label>
 
@@ -1340,7 +1340,7 @@ const MenuPage = () => {
                                         <button
                                             type="submit"
                                             disabled={actionLoading}
-                                            className="flex-1 rounded-lg bg-[#d42e2e] py-2 text-sm font-semibold text-white hover:bg-[#b92525] disabled:opacity-60"
+                                            className="btn-purple flex-1 rounded-lg py-2 text-sm font-semibold disabled:opacity-60"
                                         >
                                             {actionLoading ? "Adding..." : "Add Item"}
                                         </button>
@@ -1368,7 +1368,7 @@ const MenuPage = () => {
                                                 if (!e.target.value) setManagedCategories([])
                                                 setEditingCategoryId(null)
                                             }}
-                                            className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#d42e2e] focus:outline-none"
+                                            className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                         >
                                             <option value="">Select property</option>
                                             {hotels.map((hotel) => (
@@ -1386,12 +1386,12 @@ const MenuPage = () => {
                                             value={newCategoryName}
                                             onChange={(e) => setNewCategoryName(e.target.value)}
                                             placeholder="New category name..."
-                                            className="h-9 flex-1 rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#d42e2e] focus:outline-none disabled:bg-gray-100"
+                                            className="h-9 flex-1 rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none disabled:bg-gray-100"
                                         />
                                         <button
                                             type="submit"
                                             disabled={!categoryHotelId || actionLoading}
-                                            className="inline-flex items-center gap-1 rounded-lg bg-[#d42e2e] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#b92525] disabled:opacity-60"
+                                            className="btn-purple inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-60"
                                         >
                                             <Plus className="h-4 w-4" />
                                             Add
@@ -1424,13 +1424,13 @@ const MenuPage = () => {
                                                                     type="text"
                                                                     value={editingCategoryName}
                                                                     onChange={(e) => setEditingCategoryName(e.target.value)}
-                                                                    className="h-8 flex-1 rounded-lg border border-gray-300 bg-white px-2 text-sm text-gray-800 focus:border-[#d42e2e] focus:outline-none"
+                                                                    className="h-8 flex-1 rounded-lg border border-gray-300 bg-white px-2 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                                                 />
                                                                 <button
                                                                     type="button"
                                                                     disabled={actionLoading}
                                                                     onClick={() => handleRenameCategory(cat.id)}
-                                                                    className="rounded-lg bg-[#d42e2e] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#b92525] disabled:opacity-60"
+                                                                    className="btn-purple rounded-lg px-2.5 py-1 text-xs font-semibold disabled:opacity-60"
                                                                 >
                                                                     Save
                                                                 </button>
@@ -1451,7 +1451,7 @@ const MenuPage = () => {
                                                                     {cat.itemCount ?? 0} items
                                                                 </span>
                                                                 {!cat.isActive && (
-                                                                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                                                    <span className="rounded-full bg-[#7853e3]/15 px-2 py-0.5 text-[10px] font-semibold text-[#623fd1]">
                                                                         Inactive
                                                                     </span>
                                                                 )}

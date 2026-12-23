@@ -125,9 +125,9 @@ const NewPdOtp = () => {
 
     return (
         <main>
-            <div className='h-screen w-full bg-[#c5bee5] justify-items-center content-center'>
-                <div className="box-container bg-[#ffffff] min-h-[540px] w-[420px] p-6 content-between rounded shadow-md" >
-                    <h1 className='text-[22px] font-bold'>Reset <span className='text-[#fe4c4d]'>Password!!</span></h1>
+            <div className='h-screen w-full bg-[#111115] justify-items-center content-center'>
+                <div className="box-container bg-[#ffffff] border border-[#7853e3]/25 text-[#111115] min-h-[540px] w-[420px] p-6 content-between rounded-xl shadow-lg" >
+                    <h1 className='text-[22px] font-bold'>Reset <span className='text-[#7853e3]'>Password!!</span></h1>
                     <p className='font-[350]'>We sent an OTP to <span className='font-semibold'>{email !== "" ? email : "your email"}</span><br />Enter it below to reset password</p>
 
                     <div className="form-container mt-6 text-gray-600 ">
@@ -153,7 +153,7 @@ const NewPdOtp = () => {
                                             onChange={(e) => handleOtpChange(index, e.target.value)}
                                             onKeyDown={(e) => handleKeyDown(index, e)}
                                             className="w-11 h-12 rounded-lg border border-gray-300 text-center text-xl 
-                                                font-semibold outline-none focus:border-[#fe4c4d] focus:ring-2 focus:ring-red-100 transition"
+                                                font-semibold outline-none focus:border-[#7853e3] focus:ring-2 focus:ring-[#7853e3]/25 transition"
                                         />
                                     ))}
                                 </div>
@@ -168,7 +168,7 @@ const NewPdOtp = () => {
                                     type="button"
                                     onClick={handleResend}
                                     disabled={timer > 0 || isResending}
-                                    className={`mt-2 text-sm font-semibold transition ${timer > 0 || isResending ? 'cursor-not-allowed text-gray-400' : 'cursor-pointer text-[#fe4c4d] hover:underline'}`}
+                                    className={`mt-2 text-sm font-semibold transition ${timer > 0 || isResending ? 'cursor-not-allowed text-gray-400' : 'cursor-pointer text-[#7853e3] hover:underline'}`}
                                 >
                                     {isResending ? "Sending..." : "Resend OTP"}
                                 </button>
@@ -184,14 +184,14 @@ const NewPdOtp = () => {
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}
                                     placeholder='Password'
-                                    className='border border-gray-300 p-[5px] mt-2 w-full rounded'
+                                    className='border border-gray-300 p-[5px] mt-2 w-full rounded focus:outline-none focus:border-[#7853e3]'
                                 />
                             </div>
 
                             <button
                                 type='submit'
                                 disabled={isResetingPd}
-                                className='bg-[#215df5] hover:bg-[#1a4cd2] transition mt-2 h-[36px] text-lg text-[#f0f0f0] p-1 rounded-[5px] disabled:opacity-50'
+                                className='btn-purple transition mt-2 h-[36px] text-lg p-1 rounded-[5px] disabled:opacity-50'
                             >
                                 {isResetingPd ? "Resetting..." : "Reset Password"}
                             </button>
@@ -201,7 +201,7 @@ const NewPdOtp = () => {
                     </div>
                     <div className="mt-1.5 mb-1.5 ">
                         <p className='justify-self-center content-center'>
-                            <i className="fa-solid fa-arrow-left-long mr-1"></i> Back to <Link className='text-[#fe4c4d] hover:underline' to={"/login"}>Login</Link>
+                            <i className="fa-solid fa-arrow-left-long mr-1"></i> Back to <Link className='text-[#7853e3] hover:underline' to={"/login"}>Login</Link>
                         </p>
                     </div>
 

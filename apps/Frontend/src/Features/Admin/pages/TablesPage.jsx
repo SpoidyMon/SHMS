@@ -12,10 +12,10 @@ const Status_Style = {
         label: "Available",
     },
     OCCUPIED: {
-        card: "border-blue-400 bg-blue-50 text-blue-950",
-        chair: "bg-blue-600",
-        sub: "text-blue-700",
-        dot: "bg-blue-600",
+        card: "border-[#7853e3]/60 bg-[#f3efff] text-[#111115]",
+        chair: "bg-[#7853e3]",
+        sub: "text-[#623fd1]",
+        dot: "bg-[#7853e3]",
         label: "Occupied",
     },
     RESERVED: {
@@ -81,7 +81,7 @@ const TableTitle = ({ table, isSelected, onSelect }) => {
 
                 <div
                     className={`flex flex-col items-center justify-center border-2 transition-all ${boxClass} ${style.card} 
-                            ${isSelected ? "ring-2 ring-[#0039a6] ring-offset-2 shadow-md"
+                            ${isSelected ? "ring-2 ring-[#7853e3] ring-offset-2 shadow-md"
                             : "hover:shadow-sm"
                         }`}
                 >
@@ -518,7 +518,7 @@ return (
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search T1, floor, status..."
-                            className="h-9 w-48 rounded-xl border border-gray-200 bg-gray-50 pl-9 pr-3 text-sm text-gray-700 focus:border-[#0039a6] focus:bg-white focus:outline-none"
+                            className="h-9 w-48 rounded-xl border border-gray-200 bg-gray-50 pl-9 pr-3 text-sm text-gray-700 focus:border-[#7853e3] focus:bg-white focus:outline-none"
                         />
                     </div>
 
@@ -529,7 +529,7 @@ return (
                             setSelectedHotelId(e.target.value)
                             setSelectedFloor("ALL")
                         }}
-                        className="h-9 rounded-xl border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 focus:border-[#0039a6] focus:outline-none"
+                        className="h-9 rounded-xl border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 focus:border-[#7853e3] focus:outline-none"
                     >
                         <option value="ALL">All Outlets</option>
                         {hotels.map((hotel) => (
@@ -541,7 +541,7 @@ return (
                     <button
                         type="button"
                         onClick={openAddModal}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0039a6] px-3.5 text-sm font-semibold text-white hover:bg-[#002d85]"
+                        className="btn-purple inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold"
                     >
                         <Plus className="h-4 w-4" />
                         Add Table
@@ -556,7 +556,7 @@ return (
                         type="button"
                         onClick={() => setActiveView("floor")}
                         className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${activeView === "floor"
-                            ? "border-[#0039a6] text-[#0039a6]"
+                            ? "border-[#7853e3] text-[#7853e3]"
                             : "border-transparent text-gray-500 hover:text-gray-800"
                             }`}
                     >
@@ -567,7 +567,7 @@ return (
                         type="button"
                         onClick={() => setActiveView("list")}
                         className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${activeView === "list"
-                            ? "border-[#0039a6] text-[#0039a6]"
+                            ? "border-[#7853e3] text-[#7853e3]"
                             : "border-transparent text-gray-500 hover:text-gray-800"
                             }`}
                     >
@@ -578,7 +578,7 @@ return (
                         type="button"
                         onClick={() => setActiveView("reservations")}
                         className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${activeView === "reservations"
-                            ? "border-[#0039a6] text-[#0039a6]"
+                            ? "border-[#7853e3] text-[#7853e3]"
                             : "border-transparent text-gray-500 hover:text-gray-800"
                             }`}
                     >
@@ -609,7 +609,7 @@ return (
                             type="button"
                             onClick={() => setSelectedFloor("ALL")}
                             className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${selectedFloor === "ALL"
-                                ? "bg-[#0039a6] text-white"
+                                ? "btn-purple"
                                 : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                                 }`}
                         >
@@ -621,7 +621,7 @@ return (
                                 type="button"
                                 onClick={() => setSelectedFloor(floor)}
                                 className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${selectedFloor === floor
-                                    ? "bg-[#0039a6] text-white"
+                                    ? "btn-purple"
                                     : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                                     }`}
                             >
@@ -702,7 +702,7 @@ return (
                                             key={t.id}
                                             type="button"
                                             onClick={() => selectTable(t)}
-                                            className={`grid w-full grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.1fr)] items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-gray-50 ${t.id === selectedTableId ? "bg-blue-50/60" : ""
+                                            className={`grid w-full grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.1fr)] items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-gray-50 ${t.id === selectedTableId ? "bg-[#f3efff]/80 dark:bg-[#7853e3]/20" : ""
                                                 }`}
                                         >
                                             <span className="font-bold text-gray-900">T{t.number}</span>
@@ -757,7 +757,7 @@ return (
                                             type="button"
                                             onClick={() => selectTable(t)}
                                             className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left transition-colors ${t.id === selectedTableId
-                                                ? "border-[#0039a6] bg-blue-50/50"
+                                                ? "border-[#7853e3] bg-[#f3efff]/80 dark:bg-[#7853e3]/20"
                                                 : "border-gray-200 bg-white hover:bg-gray-50"
                                                 }`}
                                         >
@@ -794,7 +794,7 @@ return (
                             Available • {availableCount}
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                            <span className="h-2.5 w-2.5 rounded-sm bg-blue-600" />
+                            <span className="h-2.5 w-2.5 rounded-sm bg-[#7853e3]" />
                             Occupied • {occupiedCount}
                         </span>
                         <span className="inline-flex items-center gap-1.5">
@@ -905,6 +905,14 @@ return (
                                             {["AVAILABLE", "OCCUPIED", "RESERVED", "OUT_OF_SERVICE"].map(
                                                 (st) => {
                                                     const active = inspectorForm.status === st
+                                                    const activeClass =
+                                                        st === "AVAILABLE"
+                                                            ? "border-emerald-600 bg-emerald-600 text-white"
+                                                            : st === "OCCUPIED"
+                                                                ? "btn-purple"
+                                                                : st === "RESERVED"
+                                                                    ? "border-amber-500 bg-amber-500 text-white"
+                                                                    : "border-rose-600 bg-rose-600 text-white"
                                                     return (
                                                         <button
                                                             key={st}
@@ -916,7 +924,7 @@ return (
                                                                 }))
                                                             }
                                                             className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${active
-                                                                ? "border-[#0039a6] bg-[#0039a6] text-white"
+                                                                ? activeClass
                                                                 : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
                                                                 }`}
                                                         >
@@ -942,7 +950,7 @@ return (
                                                         reservationTime: e.target.value,
                                                     }))
                                                 }
-                                                className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#0039a6] focus:outline-none"
+                                                className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                             />
                                         </div>
                                     )}
@@ -961,7 +969,7 @@ return (
                                                         floor: e.target.value,
                                                     }))
                                                 }
-                                                className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#0039a6] focus:outline-none"
+                                                className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                             />
                                         </div>
                                         <div className="space-y-1">
@@ -978,7 +986,7 @@ return (
                                                         capacity: e.target.value,
                                                     }))
                                                 }
-                                                className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#0039a6] focus:outline-none"
+                                                className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                             />
                                         </div>
                                     </div>
@@ -995,7 +1003,7 @@ return (
                                                     tableSize: e.target.value,
                                                 }))
                                             }
-                                            className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#0039a6] focus:outline-none"
+                                            className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                         >
                                             <option value="SMALL">SMALL (Round)</option>
                                             <option value="MEDIUM">MEDIUM (Square)</option>
@@ -1007,7 +1015,7 @@ return (
                                     <div className="rounded-xl border border-gray-200 bg-slate-50/70 p-3">
                                         <div className="mb-2 flex items-center justify-between">
                                             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700">
-                                                <QrCode className="h-3.5 w-3.5 text-[#0039a6]" />
+                                                <QrCode className="h-3.5 w-3.5 text-[#7853e3]" />
                                                 Table QR Code
                                             </span>
                                             {canShowQr && (
@@ -1025,7 +1033,7 @@ return (
                                                         type="button"
                                                         disabled={actionLoading || qrLoading}
                                                         onClick={handleRotateQr}
-                                                        className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px] font-semibold text-[#0039a6] hover:bg-blue-50 disabled:opacity-50"
+                                                        className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px] font-semibold text-[#623fd1] hover:bg-[#f3efff] disabled:opacity-50"
                                                     >
                                                         <RotateCw className="h-3 w-3" />
                                                         Rotate
@@ -1061,7 +1069,7 @@ return (
                                         <button
                                             type="submit"
                                             disabled={actionLoading}
-                                            className="flex-1 rounded-xl bg-[#0039a6] py-2 text-sm font-semibold text-white hover:bg-[#002d85] disabled:opacity-60"
+                                            className="btn-purple flex-1 rounded-xl py-2 text-sm font-semibold disabled:opacity-60"
                                         >
                                             {actionLoading ? "Saving..." : "Save Changes"}
                                         </button>
@@ -1096,7 +1104,7 @@ return (
                     <button
                         type="button"
                         onClick={() => setActiveView("reservations")}
-                        className="text-xs font-semibold text-[#0039a6] hover:underline"
+                        className="text-xs font-semibold text-[#623fd1] hover:underline"
                     >
                         View all
                     </button>
@@ -1114,7 +1122,7 @@ return (
                                 type="button"
                                 onClick={() => selectTable(t)}
                                 className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left transition-colors ${t.id === selectedTableId
-                                    ? "border-[#0039a6] bg-blue-50/50"
+                                    ? "border-[#7853e3] bg-[#f3efff]/80 dark:bg-[#7853e3]/20"
                                     : "border-gray-100 bg-gray-50/70 hover:bg-gray-100/70"
                                     }`}
                             >
@@ -1185,7 +1193,7 @@ return (
                                         }))
                                         syncNextNumberForHotel(nextHotelId)
                                     }}
-                                    className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#0039a6] focus:outline-none"
+                                    className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                 >
                                     <option value="">Select outlet</option>
                                     {hotels.map((hotel) => (
@@ -1208,7 +1216,7 @@ return (
                                         onChange={(e) =>
                                             setAddForm((prev) => ({ ...prev, number: e.target.value }))
                                         }
-                                        className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#0039a6] focus:outline-none"
+                                        className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                     />
                                 </div>
                                 <div className="space-y-1">
@@ -1222,7 +1230,7 @@ return (
                                         onChange={(e) =>
                                             setAddForm((prev) => ({ ...prev, capacity: e.target.value }))
                                         }
-                                        className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#0039a6] focus:outline-none"
+                                        className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                     />
                                 </div>
                             </div>
@@ -1239,7 +1247,7 @@ return (
                                         onChange={(e) =>
                                             setAddForm((prev) => ({ ...prev, floor: e.target.value }))
                                         }
-                                        className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#0039a6] focus:outline-none"
+                                        className="h-9 w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                     />
                                 </div>
                                 <div className="space-y-1">
@@ -1251,7 +1259,7 @@ return (
                                         onChange={(e) =>
                                             setAddForm((prev) => ({ ...prev, tableSize: e.target.value }))
                                         }
-                                        className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#0039a6] focus:outline-none"
+                                        className="h-9 w-full rounded-lg border border-gray-200 px-2.5 text-sm text-gray-800 focus:border-[#7853e3] focus:outline-none"
                                     >
                                         <option value="SMALL">SMALL (Round)</option>
                                         <option value="MEDIUM">MEDIUM (Square)</option>
@@ -1264,7 +1272,7 @@ return (
                                 <button
                                     type="submit"
                                     disabled={addLoading}
-                                    className="flex-1 rounded-xl bg-[#0039a6] py-2 text-sm font-semibold text-white hover:bg-[#002d85] disabled:opacity-60"
+                                    className="btn-purple flex-1 rounded-xl py-2 text-sm font-semibold disabled:opacity-60"
                                 >
                                     {addLoading ? "Creating..." : "Create Table"}
                                 </button>
