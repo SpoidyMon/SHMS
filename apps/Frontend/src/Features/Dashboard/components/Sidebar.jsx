@@ -49,7 +49,7 @@ const Sidebar = ({ open, onClose }) => {
                     {/* <button className="md:hidden" onClick={onClose}><X size={18} /></button> */}
 
                 </div>
-                <nav className="flex flex-1 flex-col gap-4 overflow-y-auto p-3 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                <nav className="flex flex-1 flex-col gap-4 overflow-y-auto p-3  [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                     {sections.map(({ heading, links }, idx) => (
                         <div
                             key={heading ?? idx}
@@ -69,7 +69,7 @@ const Sidebar = ({ open, onClose }) => {
                                         title={collapsed ? label : undefined}
                                         className={`flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 ${collapsed ? "md:justify-center md:px-2" : ""}`}
                                     >
-                                        <Icon size={18} className="shrink-0" />
+                                        <Icon size={20} className="shrink-0 " />
                                         <span className={collapsed ? "md:hidden" : ""}>{label}</span>
                                     </button>
                                 ) : (
@@ -82,7 +82,7 @@ const Sidebar = ({ open, onClose }) => {
                                             `flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${collapsed ? "md:justify-center md:px-2" : ""} ${isActive ? "bg-[#d51617] text-white" : "text-gray-700 hover:bg-gray-100"}`
                                         }
                                     >
-                                        <Icon size={18} className="shrink-0" />
+                                        <Icon size={20} className="shrink-0" />
                                         <span className={collapsed ? "md:hidden" : ""}>{label}</span>
                                     </NavLink>
                                 )

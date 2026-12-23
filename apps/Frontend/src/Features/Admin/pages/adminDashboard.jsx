@@ -228,7 +228,7 @@ const AdminDashboard = () => {
                                 <div className="actions flex flex-row text-[14px]">
                                     <label className="opacity-70 px-4 font-semibold">Action: </label>
 
-                                    <select className="px-3 border-1 rounded-2xl opacity-70 " value={selectedAction} onChange={(e) => { setSelectedAction(e.target.value) }}>
+                                    <select className="px-1 border-1 rounded-2xl opacity-70 " value={selectedAction} onChange={(e) => { setSelectedAction(e.target.value) }}>
                                         <option value="Default">Default</option>
                                         <option value="Order">Order</option>
                                         <option value="Create">Create</option>
@@ -254,7 +254,7 @@ const AdminDashboard = () => {
 
                     {/* //logs */}
 
-                    <div className="hotel-list flex min-h-[340px] max-h-[460px] flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+                    <div className="hotel-list flex min-h-[340px] h-full flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 shadow-sm">
                         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
                             <div className="sticky top-0 z-10 grid w-full grid-cols-[minmax(0,0.75fr)_minmax(0,0.9fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,0.95fr)_minmax(0,1.15fr)] items-center gap-2 rounded-xl bg-gray-100 px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-600">
                                 <p className="truncate">Entity ID</p>
